@@ -2,8 +2,11 @@
   description = "Typed Rust client library and CLI for financial market and currency data sources";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    rust-overlay.url = "github:oxalica/rust-overlay";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -33,18 +36,58 @@
           cargoLock.lockFile = ./Cargo.lock;
           buildFeatures = [ "cli" ];
         };
+        devShell = pkgs.mkShell {
+          buildInputs = [
+            toolchain
+            pkgs.cargo-audit
+            pkgs.taplo
+            pkgs.prettier
+          ];
+        };
       in
       {
-        devShells.default =
-          with pkgs;
-          mkShell {
-            buildInputs = [
-              toolchain
-              (cargo-audit.override { inherit rustPlatform; })
-              taplo
-              prettier
-            ];
-          };
+        devShells.default = devShell;
+
+        checks = {
+          inherit devShell;
+          envrc =
+            pkgs.runCommand "envrc-check"
+              {
+                nativeBuildInputs = [
+                  pkgs.shellcheck
+                  toolchain
+                  pkgs.cargo-audit
+                  pkgs.taplo
+                  pkgs.prettier
+                ];
+              }
+              ''
+                shellcheck -s bash ${./.envrc}
+
+                grep -q 'strict_env' ${./.envrc}
+                grep -q 'watch_file rust-toolchain.toml' ${./.envrc}
+                grep -q 'IN_NIX_SHELL' ${./.envrc}
+
+                expected_channel="$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' ${./rust-toolchain.toml})"
+                test -n "$expected_channel"
+                rustc_version="$(rustc --version)"
+                echo "$rustc_version"
+                case "$expected_channel" in
+                  [0-9]*)
+                    echo "$rustc_version" | grep -q "rustc $expected_channel"
+                    ;;
+                esac
+
+                cargo --version
+                rustfmt --version
+                cargo clippy --version
+                cargo-audit --version
+                taplo --version
+                prettier --version
+
+                touch "$out"
+              '';
+        };
 
         packages = {
           default = marketfeedPackage;
