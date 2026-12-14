@@ -1,4 +1,14 @@
 version: 2
+
+multi-ecosystem-groups:
+  toolchain:
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    open-pull-requests-limit: 5
+
 updates:
   - package-ecosystem: "cargo"
     directory: "/"
@@ -17,3 +27,15 @@ updates:
       prefix: "ci"
       include: "scope"
     open-pull-requests-limit: 10
+
+  - package-ecosystem: "rust-toolchain"
+    directory: "/"
+    multi-ecosystem-group: "toolchain"
+    patterns:
+      - "*"
+
+  - package-ecosystem: "nix"
+    directory: "/"
+    multi-ecosystem-group: "toolchain"
+    patterns:
+      - "*"

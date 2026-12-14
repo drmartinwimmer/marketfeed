@@ -123,11 +123,36 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
-      - name: Cache Nix builds
-        uses: DeterminateSystems/magic-nix-cache-action@v15
-
       - name: Check Nix flake
         run: nix flake check
 
       - name: Build Nix package
         run: nix build
+
+      - name: Install direnv
+        run: sudo apt-get update && sudo apt-get install -y direnv
+
+      - name: Verify direnv in checkout and secondary workspace
+        run: |
+          set -euo pipefail
+
+          verify_direnv() {
+            local dir="$1"
+            direnv allow "$dir"
+            direnv exec "$dir" bash -euo pipefail -c '
+              test -n "${IN_NIX_SHELL:-}"
+              rustc --version
+              cargo --version
+              cargo-audit --version
+              taplo --version
+              prettier --version
+            '
+          }
+
+          verify_direnv .
+
+          ws_dir=".workspaces/ci-direnv-test"
+          trap 'rm -rf .workspaces' EXIT
+          mkdir -p "$ws_dir"
+          cp .envrc flake.nix flake.lock rust-toolchain.toml "$ws_dir/"
+          verify_direnv "$ws_dir"
