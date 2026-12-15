@@ -10,13 +10,13 @@ Downstream market-data applications routinely sort records chronologically, merg
 
 ## Decision
 
-- Derive `PartialOrd` and `Ord` on time-series entry and rate types (`MarketstackEodEntry`, `OxrRates`, `XetraEntry`, `InvestingEntry`).
-- Declare the primary temporal field (`date` or `timestamp`) as the first struct field so Rust's derived lexicographical order sorts records chronologically first, with deterministic tie-breaking across remaining fields.
-- Use `BTreeMap<String, Decimal>` for `OxrRates::rates` so `OxrRates` can derive `Ord` cleanly and produce deterministic key ordering when serialized to JSON.
-- Leave `CoinmarketcapQuotesResponse` unordered (`HashMap`), as it represents a multi-symbol, multi-currency response envelope rather than a single time-series row.
+- Derive `PartialOrd` and `Ord` on time-series entry, rate, and quote snapshot types (`MarketstackEodEntry`, `CoinmarketcapAssetQuote` along with its nested types `CoinmarketcapCurrencyQuote`, `CoinmarketcapTag`, and `CoinmarketcapPlatform`, `OxrRates`, `XetraEntry`, `InvestingEntry`).
+- Declare the primary temporal field (`date`, `timestamp`, or `last_updated`) as the first struct field so Rust's derived lexicographical order sorts records chronologically first, with deterministic tie-breaking across remaining fields.
+- Use `BTreeMap` for `OxrRates::rates`, `CoinmarketcapAssetQuote::quote`, and `CoinmarketcapQuotesResponse::data` so entry types can derive `Ord` cleanly and produce deterministic key ordering when serialized to JSON.
+- Leave response envelopes (`MarketstackEodResponse`, `CoinmarketcapQuotesResponse`) without `Ord`, as they represent multi-record API envelopes rather than individual time-series rows.
 
 ## Consequences
 
-- **Positive**: Time-series entries work directly with `.sort()`, `BTreeSet`, and deterministic deduplication without boilerplate wrappers.
-- **Positive**: Deterministic JSON key ordering on `OxrRates` improves reproducibility in CLI output and downstream snapshots.
+- **Positive**: Time-series entries and quote snapshots work directly with `.sort()`, `BTreeSet`, and deterministic deduplication without boilerplate wrappers.
+- **Positive**: Deterministic JSON key ordering on `OxrRates`, `CoinmarketcapAssetQuote`, and `CoinmarketcapQuotesResponse` improves reproducibility in CLI output and downstream snapshots.
 - **Trade-off**: Field declaration order on these structs is part of their semantic ordering contract and must keep the temporal field first.
