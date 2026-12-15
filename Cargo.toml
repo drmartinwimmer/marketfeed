@@ -1,36 +1,20 @@
 [workspace]
-members = ["."]
+resolver = "3"
+members = ["crates/*"]
 
-[package]
-name = "marketfeed"
-version = "0.2.0"
+[workspace.package]
 edition = "2024"
 rust-version = "1.88.0"
 license = "MIT"
 repository = "https://github.com/drmartinwimmer/marketfeed"
-description = "Typed Rust client library and CLI for financial market and currency data sources"
-readme = "README.md"
-keywords = ["finance", "market-data", "stocks", "forex", "crypto"]
-categories = ["api-bindings", "command-line-utilities", "finance"]
 
-[lib]
-name = "marketfeed"
-path = "src/lib.rs"
-
-[[bin]]
-name = "marketfeed"
-path = "src/main.rs"
-required-features = ["cli"]
-
-[features]
-default = []
-cli = ["dep:clap"]
-
-[dependencies]
+[workspace.dependencies]
 chrono = { version = "0.4", features = ["serde"] }
-clap = { version = "4.5", features = ["derive"], optional = true }
+clap = { version = "4.5", features = ["derive"] }
 csv = "1.3"
 directories = "6.0"
+googletest = "0.14"
+mockito = "1.6"
 reqwest = { version = "0.12", default-features = false, features = [
   "blocking",
   "json",
@@ -46,15 +30,11 @@ rust_decimal = { version = "1.36", features = [
 ] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+tempfile = "3.15"
 thiserror = "2.0"
 url = { version = "2.5", features = ["serde"] }
 
-[dev-dependencies]
-googletest = "0.14"
-mockito = "1.6"
-tempfile = "3.15"
-
-[lints.clippy]
+[workspace.lints.clippy]
 # Don't Panic - prevent panics from unwraps and unsafe slicing or indexing
 string_slice = "warn"
 indexing_slicing = "warn"

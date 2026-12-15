@@ -40,11 +40,11 @@ jobs:
       - name: Ensure Cargo.lock is updated
         if: ${{ steps.release.outputs.pr }}
         run: |
-          cargo check
+          cargo check --workspace
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet Cargo.lock Cargo.toml flake.nix; then
-            git add Cargo.lock Cargo.toml flake.nix
+          if ! git diff --quiet Cargo.lock; then
+            git add Cargo.lock
             git commit -m "chore: sync Cargo.lock"
             git push
           fi
