@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/drmartinwimmer/marketfeed/compare/marketfeed-v0.2.0...marketfeed-v1.0.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* CoinmarketcapAssetQuote::quote and CoinmarketcapQuotesResponse::data now use BTreeMap instead of HashMap, and last_updated is now the first field of CoinmarketcapAssetQuote and CoinmarketcapCurrencyQuote.
+
+### Features
+
+* add chronological Ord and BTreeMap maps to CoinMarketCap quotes ([52e3357](https://github.com/drmartinwimmer/marketfeed/commit/52e3357e7bf8b81a1f6370fa5968f8c7f0bcc380)), refs [#28](https://github.com/drmartinwimmer/marketfeed/issues/28)
+
 ## [0.2.0](https://github.com/drmartinwimmer/marketfeed/compare/marketfeed-v0.1.0...marketfeed-v0.2.0) (2026-11-17)
 
 
