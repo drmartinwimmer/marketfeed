@@ -552,7 +552,7 @@ mod tests {
     use googletest::prelude::*;
     use marketfeed::coinmarketcap::CoinmarketcapStatus;
     use rust_decimal::Decimal;
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
     use std::fs;
     use tempfile::TempDir;
 
@@ -727,7 +727,7 @@ mod tests {
                     credit_count: 1,
                     notice: None,
                 },
-                data: HashMap::new(),
+                data: BTreeMap::new(),
             },
         };
 
