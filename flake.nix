@@ -29,11 +29,25 @@
           cargo = toolchain;
           rustc = toolchain;
         };
+        cargoManifest = ./crates/marketfeed/Cargo.toml;
+        marketfeedVersion =
+          if builtins.pathExists cargoManifest then
+            (builtins.fromTOML (builtins.readFile cargoManifest)).package.version
+          else
+            "0.0.0";
         marketfeedPackage = rustPlatform.buildRustPackage {
           pname = "marketfeed";
-          version = "0.1.0";
+          version = marketfeedVersion;
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
+          cargoBuildFlags = [
+            "-p"
+            "marketfeed"
+          ];
+          cargoTestFlags = [
+            "-p"
+            "marketfeed"
+          ];
           buildFeatures = [ "cli" ];
         };
         devShell = pkgs.mkShell {

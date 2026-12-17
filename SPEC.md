@@ -1,58 +1,65 @@
-# `marketfeed` Specification
+# `marketfeed` Workspace Specification
 
-`marketfeed` is a stateless, typed Rust client library and optional companion CLI binary for querying online financial market and currency APIs and parsing exchange CSV exports.
+`marketfeed` is a multi-crate Rust workspace for querying, caching, archiving, composing, and validating objective financial market and currency data.
 
 ## 1. Goals
 
-- **Stateless, Composable Data Access**: Provide focused, reusable interfaces to external market data backends without coupling to any downstream application's storage, caching, or domain model.
-- **Lossless Typed Representations**: Deserialize backend responses and CSV exports directly into strongly typed Rust structs using exact decimal numbers (`Decimal`) and typed calendar/UTC timestamps, preserving all source fields and nullable values without lossy conversion or silent record filtering.
-- **Transparent, Bounded Pagination**: Hide offset/page iteration loops behind a declarative pagination limit model so callers receive a unified collection while preventing runaway requests.
-- **Shared, Predictable Credential Loading**: Offer a standard file-based secrets loader usable by both the `marketfeed` CLI and downstream binaries built on the library, without implicit environment-variable coupling.
-- **Clean Library / CLI Separation**: Keep the library lightweight and free of CLI argument-parsing dependencies while offering an opt-in CLI binary that exposes each provider as a subcommand outputting JSON to `stdout`.
-- **Reliability & Strict Code Hygiene**: Avoid panics in production paths, surface all validation, transport, parsing, and server errors explicitly via structured provider-specific error types, and pass all automated formatting, linting, audit, and test checks.
+- **Layered, Composable Architecture**: Organize market-data concerns into focused workspace crates with clear dependency boundaries so downstream consumers adopt only the layers they need—from raw stateless provider clients up to cached historical storage, composed time series, and CLI tooling.
+- **Consumer-Agnostic Market Data**: Model objective public market and foreign-exchange data independently of any downstream application's domain model.
+- **Quota-Safe, Demand-Driven Access**: Support configurable rate limiting, persistent quota budgets, and range-aware caching so consumers reuse previously fetched data without exceeding upstream provider limits.
+- **Complete, Bitemporal Historical Fidelity**: Retain complete provider payloads alongside fetch timestamps so historical state can be audited, investigated, and reconstructed point-in-time (`as-of`), while default time-series views naturally surface the most recent complete data and fill gaps across historical fetches.
+- **Composable Time Series & Transparent Workarounds**: Construct normalized multi-track time series (daily prices, dividends, splits, derived adjustments, and FX conversions) across heterogeneous sources with declarative, auditable workarounds for upstream data-quality issues.
+- **Pure Validation for Human & Agent Remediation**: Expose deterministic, side-effect-free validation diagnostics through library APIs and a feature-gated CLI subcommand so operators or AI agents can investigate anomalies and configure declarative workarounds.
+- **Sync-First, Async-Ready Design**: Keep library APIs synchronous and lightweight today while maintaining clean separation between pure domain logic and I/O so future async runtimes or daemon services can build on top without redesign.
+- **Strict Quality & Hygiene**: Enforce uniform formatting, workspace Clippy lints, Purist AST rules, MSRV compatibility, security audits, and reproducible Nix builds across every crate.
 
 ## 2. Non-Goals & Architectural Boundaries
 
-`marketfeed` intentionally excludes downstream application concerns:
+The `marketfeed` workspace intentionally excludes application-specific user state:
 
-- **No Persistence or Caching**: Local databases, file caches, and HTTP response caches belong in downstream consumers.
-- **No Incremental Sync State**: Tracking watermarks, last-fetched dates, or update schedules is outside scope.
-- **No Domain Transformation or Normalization**: Cross-provider unification, symbol mapping, currency conversion, split/dividend series adjustment, and filtering out incomplete records belong in downstream consumers.
-- **No Synthetic Record Enrichment**: Parsed records represent the source payload faithfully and do not require caller-injected domain metadata (such as injecting a symbol into a CSV row that does not contain one).
+- **No Portfolio or User-State Management**: Accounts, positions, transactions, tax calculations, trading strategies, and portfolio valuations belong strictly in downstream consumers.
+- **No Consumer-Specific Migration Coupling**: Pre-existing historical datasets are ingested through generic, provider-typed import interfaces rather than embedding any consumer's proprietary storage schema inside `marketfeed` crates.
+- **No Opaque Auto-Healing on Ingestion**: Upstream anomalies are preserved faithfully in historical records and addressed through explicit, declarative workarounds rather than silent mutation during fetch.
+- **No Mandatory Async Runtime**: Core crates do not require `tokio` or any other async runtime.
 
-## 3. Data Sources
+## 3. Workspace Crate Architecture
 
-`marketfeed` supports two categories of data sources:
+The workspace is structured as a virtual Cargo workspace with member crates under `crates/`. Crates follow a strict acyclic dependency hierarchy:
 
-| Category    | Source                | Capabilities                                                                 |
-| ----------- | --------------------- | ---------------------------------------------------------------------------- |
-| Online REST | **Marketstack**       | End-of-day (EOD) equity and ETF records with transparent multi-page fetching |
-| Online REST | **CoinMarketCap**     | Latest multi-currency cryptocurrency quotes with full asset metadata         |
-| Online REST | **OpenExchangeRates** | Latest and historical currency exchange rates with optional filtering        |
-| Offline CSV | **Xetra / Börse**     | Deutsche Börse / Xetra historical exports (semicolon-delimited, preamble)    |
-| Offline CSV | **Investing.com**     | Investing.com historical exports (`K`/`M`/`B` volume suffixes, `-` nulls)    |
+```text
+marketfeed  <──  marketfeed-cache  <──  marketfeed-series  <──  marketfeed-cli
+(stateless)      (SQLite, history,      (time series,           (feature-gated CLI
+                  cache, throttle)       workarounds,            & validate
+                                         validation)             subcommand)
+```
 
-## 4. Invariants
+| Crate                   | Status  | Responsibility                                                                                                                                                                                                                                                                                                              | Spec                                                       |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **`marketfeed`**        | Active  | Stateless, lossless REST API clients and exchange CSV readers returning exact-decimal typed provider models, pagination controls, and shared credential loading.                                                                                                                                                            | [`crates/marketfeed/SPEC.md`](./crates/marketfeed/SPEC.md) |
+| **`marketfeed-cache`**  | Planned | SQLite-backed persistence layer providing complete timestamped historical fetch records (bitemporal and audit-grade retention), range-aware caching, persistent configurable throttling/quota budgets, and generic historical import APIs.                                                                                  | _Added with crate_                                         |
+| **`marketfeed-series`** | Planned | Normalized time-series construction over stored/imported source data (daily prices, dividends, splits, derived adjustment factors, FX currency conversion), multi-source composition with latest-available gap filling and `as-of` point-in-time views, declarative data-quality workarounds, and pure validation analysis. | _Added with crate_                                         |
+| **`marketfeed-cli`**    | Planned | Standalone CLI binary with feature-gated layers (raw sources, cache management, series queries, and `validate` subcommand) allowing lean builds tailored to the caller's needs.                                                                                                                                             | _Added with crate_                                         |
 
-All changes to `marketfeed` must preserve the following invariants:
+Each crate maintains its own `SPEC.md` and `decisions/` directory covering crate-specific invariants and design choices, while inheriting the workspace-wide invariants below.
 
-1. **Statelessness**: Library calls perform no hidden persistence, background threads, or implicit I/O beyond the operation explicitly requested by the caller (HTTP requests, reading a supplied stream/path, or explicitly loading a secrets file).
-2. **Exact Numeric & Structural Fidelity**: Prices, exchange rates, volumes, and percentages are never converted to binary floating-point types (`f32`/`f64`). Nullable or missing source values are modeled explicitly with `Option` and never cause records to be silently dropped.
-3. **Chronological Total Ordering**: Time-series entry and quote snapshot types (`MarketstackEodEntry`, `CoinmarketcapAssetQuote`, `OxrRates`, `XetraEntry`, `InvestingEntry`) maintain a total order (`Ord`) anchored on their primary date or timestamp, and use `BTreeMap` for key-value maps so downstream consumers can sort, deduplicate, and serialize deterministically.
-4. **Fail-Fast Validation & Structured Errors**: Empty or whitespace-only API credentials, missing required query inputs (such as empty symbol lists), out-of-range page limits, and malformed CSV rows return explicit, typed errors. Structured API error payloads from online providers are decoded and surfaced regardless of HTTP status code.
-5. **Bounded Pagination**: Multi-page endpoints never loop unboundedly. Iteration terminates when a page returns zero items, when all reported items have been retrieved, or when the requested page count or configured safety ceiling is reached.
-6. **Optional CLI & Lazy Credentials**: The core library compiles without CLI dependencies (`clap` is gated behind the `cli` feature) and never prints to standard output. In the CLI binary, credentials are loaded lazily only for online subcommands; offline CSV subcommands execute without accessing secrets files.
-7. **Secrets Resolution Semantics**: Explicit secrets file paths fail if missing, unreadable, or invalid JSON. Directory-based resolution checks an application-specific configuration directory before falling back to the default `marketfeed` configuration directory; an absent file yields empty credentials, while any existing unreadable or malformed file fails explicitly.
-8. **Synchronous Pure-Rust Transport**: Online clients use synchronous blocking HTTP with pure-Rust TLS (`rustls`), avoiding mandatory async runtime or system OpenSSL dependencies.
-9. **Zero-Panic Production Code & Quality Gates**: Production code avoids panicking operations and silent error suppression, keeps the dependency footprint minimal, and satisfies all repository verification checks (formatting, Clippy, Purist, tests, security audit, MSRV consistency, and Nix builds).
+## 4. Workspace Invariants
 
-## 5. Design Decisions
+All crates in the workspace must uphold the following invariants:
 
-Major architectural choices and their rationales are documented in [`decisions/`](./decisions/):
+1. **Strict Layering & Stateless Core**: `marketfeed` remains strictly stateless and free of database, caching, throttling, or domain-normalization dependencies. Higher layers depend downward only.
+2. **Exact Numeric Fidelity**: Prices, exchange rates, volumes, splits, dividends, and adjustment factors use exact numeric representations (`Decimal` or exact integers) in canonical data models rather than lossy binary floating-point types.
+3. **Complete Historical Retention & Bitemporal Reproducibility**: Persistent fetch records preserve full typed provider payloads (including fields not immediately projected into time series) alongside fetch timestamps so historical states remain auditable and reconstructable `as-of` a past point in time.
+4. **Separation of Operational Data and Declarative Configuration**: Machine-managed operational and historical state (cached entries, raw fetch records, persistent quota ledgers) lives in SQLite, while human- and agent-authored policies (throttling rules, series composition specs, data-quality workarounds) are expressed in declarative, version-controllable files.
+5. **Pure Domain Logic Decoupled from I/O**: Parsing, series composition, adjustment math, FX conversion, and validation are pure, deterministic operations free of hidden network/filesystem I/O, global mutable state, or thread-local assumptions—preserving a clean path to future async or service wrappers.
+6. **Feature-Gated CLI Lean Builds**: CLI capabilities are modularized behind Cargo features per workspace layer so minimal builds do not pull in unused storage or series dependencies.
+7. **Lockstep Workspace Versioning**: All published crates in the workspace share a synchronized version managed via automated release tooling (`release-please`), with unified MSRV, Rust edition, and Clippy lints inherited from the workspace manifest.
+8. **Zero-Panic Production Code & Uniform Verification**: Every crate avoids panicking production paths, surfaces typed errors explicitly, keeps dependencies lightweight, and passes all workspace verification gates (`cargo fmt`, `cargo clippy`, `cargo test`, `purist`, `cargo audit`, `taplo`, `prettier`, MSRV check, and Nix flake checks).
 
-- [0001 — Stateless, Lossless Data-Source Boundary](./decisions/0001-stateless-lossless-data-source-boundary.md)
-- [0002 — Synchronous Blocking HTTP with Pure-Rust TLS](./decisions/0002-synchronous-blocking-http-with-rustls.md)
-- [0003 — Transparent, Bounded Pagination](./decisions/0003-transparent-bounded-pagination.md)
-- [0004 — Optional CLI Feature and Binary Isolation](./decisions/0004-optional-cli-feature-and-binary-isolation.md)
-- [0005 — Shared File-Based Secrets with Fallback and Lazy CLI Loading](./decisions/0005-shared-file-based-secrets-with-fallback.md)
-- [0006 — Chronological Total Ordering on Time-Series Entries](./decisions/0006-chronological-total-ordering-on-time-series-entries.md)
+## 5. Workspace Design Decisions
+
+Workspace-wide architectural decisions are recorded in [`decisions/`](./decisions/):
+
+- [0001 — Multi-Crate Workspace Architecture and Layering](./decisions/0001-multi-crate-workspace-architecture.md)
+- [0002 — SQLite Bitemporal Historical Storage and Declarative Configuration](./decisions/0002-sqlite-bitemporal-history-and-declarative-config.md)
+- [0003 — Synchronous-First APIs with Async-Ready Boundaries](./decisions/0003-synchronous-first-with-async-ready-boundaries.md)
+- [0004 — Pure Validation Analysis and Agent-Assisted Declarative Workarounds](./decisions/0004-pure-validation-and-agent-assisted-workarounds.md)

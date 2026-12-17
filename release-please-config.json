@@ -1,10 +1,21 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
-    ".": {
+    "crates/marketfeed": {
       "release-type": "rust",
       "package-name": "marketfeed",
-      "extra-files": ["flake.nix"]
+      "component": "marketfeed"
     }
-  }
+  },
+  "plugins": [
+    {
+      "type": "cargo-workspace",
+      "merge": false
+    },
+    {
+      "type": "linked-versions",
+      "groupName": "marketfeed",
+      "components": ["marketfeed"]
+    }
+  ]
 }

@@ -37,7 +37,7 @@ jobs:
         run: cargo fmt --check
 
       - name: Check Clippy lints
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
       - name: Install Purist
         run: cargo install purist --locked
@@ -73,7 +73,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run cargo test
-        run: cargo test --all-targets --all-features
+        run: cargo test --workspace --all-targets --all-features
 
   msrv:
     name: Minimum Supported Rust Version (MSRV)
@@ -93,11 +93,13 @@ jobs:
           echo "Found rust-version: $MSRV"
           MSRV_PREFIX=$(echo "$MSRV" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
 
-          # Verify README badge
-          if ! grep -q "https://img.shields.io/badge/MSRV-${MSRV_PREFIX}%2B-" README.md; then
-            echo "Error: README.md MSRV badge does not match Cargo.toml rust-version ($MSRV_PREFIX+)"
-            exit 1
-          fi
+          # Verify README badges across workspace and member crates
+          for readme in README.md crates/*/README.md; do
+            if ! grep -q "https://img.shields.io/badge/MSRV-${MSRV_PREFIX}%2B-" "$readme"; then
+              echo "Error: $readme MSRV badge does not match Cargo.toml rust-version ($MSRV_PREFIX+)"
+              exit 1
+            fi
+          done
 
           echo "MSRV consistency check passed: $MSRV (badge: ${MSRV_PREFIX}+)"
           echo "msrv=$MSRV" >> "$GITHUB_OUTPUT"
@@ -111,7 +113,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Check compilation with MSRV
-        run: cargo check --all-targets --all-features
+        run: cargo check --workspace --all-targets --all-features
 
   nix:
     name: Nix Flake Check & Build
