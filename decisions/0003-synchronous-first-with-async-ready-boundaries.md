@@ -12,7 +12,7 @@ Introducing `async` across all crates prematurely would add substantial API comp
 
 ## Decision
 
-Keep the public APIs of `marketfeed`, `marketfeed-cache`, `marketfeed-series`, and `marketfeed-cli` synchronous for now, while enforcing async-ready architectural boundaries across all crates:
+Keep the public APIs of `marketfeed`, `marketfeed-cache`, `marketfeed-series`, and `marketfeed-cli` synchronous for now, while enforcing async-ready architectural boundaries across all crates so a future `marketfeed-server` crate can wrap them cleanly:
 
 - **Decouple pure domain logic from I/O**: Data parsing, time-series merging, split/dividend adjustments, FX conversion, workaround application, and validation operate purely on in-memory data or explicit inputs without performing hidden network or filesystem I/O.
 - **Avoid process-global or thread-local state**: All stateful components (HTTP clients, SQLite handles, throttle state, configuration) are passed explicitly rather than accessed via globals or thread-locals.

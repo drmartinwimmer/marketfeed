@@ -12,12 +12,13 @@ At the same time, these layers share exact numeric types, provider models, lint 
 
 ## Decision
 
-Restructure the repository into a virtual Cargo workspace (`crates/*`) organized around four cohesive crates with strict acyclic dependencies:
+Restructure the repository into a virtual Cargo workspace (`crates/*`) organized around five cohesive crates with strict acyclic dependencies:
 
 1. **`marketfeed`** — Stateless, lossless provider clients, exchange CSV readers, pagination controls, and shared credential loading. Remains lightweight and free of storage or domain-normalization concerns.
 2. **`marketfeed-cache`** — Persistent demand-driven caching, configurable rate/quota throttling, complete timestamped historical fetch records, and generic historical data import APIs. Depends on `marketfeed`.
 3. **`marketfeed-series`** — Time-series construction, multi-source composition (daily prices, dividends, splits, cumulative adjustments, FX conversions), declarative data-quality workarounds, and pure validation analysis. Depends on `marketfeed` and `marketfeed-cache`.
 4. **`marketfeed-cli`** — Standalone CLI binary exposing subcommands for each layer—including a `validate` subcommand—with each layer gated behind Cargo features so callers can compile a lean CLI containing only the capabilities they need.
+5. **`marketfeed-server`** — Standalone HTTP server binary exposing `marketfeed-cache` (and optionally `marketfeed-series`) behind Cargo feature flags so multiple machines can share a single SQLite archive, centralized provider credentials, and globally coordinated throttling/fetch deduplication.
 
 Workspace governance:
 
@@ -29,6 +30,6 @@ Workspace governance:
 
 - **Positive**: Consumers needing only stateless API clients or CSV parsers continue depending solely on `marketfeed` with zero storage or series overhead.
 - **Positive**: Compile-time crate boundaries enforce clean layering and prevent storage or normalization concerns from leaking into raw provider clients.
-- **Positive**: Feature-gated `marketfeed-cli` supports both lean single-layer binaries and a full-featured operator/agent CLI from one binary interface.
+- **Positive**: Feature-gated `marketfeed-cli` and `marketfeed-server` support both lean single-layer binaries and full-featured operator/agent/multi-machine deployments from consistent interfaces.
 - **Positive**: Lockstep versioning simplifies cross-crate compatibility and release management.
 - **Trade-off**: Coordinating multiple crates adds workspace manifest, CI, and release-configuration overhead compared to a single crate.
