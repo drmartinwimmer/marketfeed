@@ -110,6 +110,35 @@ impl MarketstackClient {
         Ok(entries)
     }
 
+    /// Queries a single `/v2/eod` page with explicit `limit` and `offset`, returning pagination
+    /// metadata alongside the page's entries.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`MarketstackError`] if the client's access key is empty, `request.symbols` is
+    /// empty, `limit` exceeds [`Self::MAX_PAGE_SIZE`], the HTTP request fails, or Marketstack
+    /// returns an error.
+    pub fn eod_page(
+        &self,
+        request: &MarketstackEodRequest,
+        limit: NonZero<u16>,
+        offset: u32,
+    ) -> Result<MarketstackEodResponse, MarketstackError> {
+        if self.access_key.trim().is_empty() {
+            return Err(MarketstackError::MissingAccessKey);
+        }
+        if request.symbols.is_empty() {
+            return Err(MarketstackError::MissingSymbols);
+        }
+        if limit.get() > Self::MAX_PAGE_SIZE {
+            return Err(MarketstackError::InvalidPaginationLimit {
+                limit: limit.get(),
+                max: Self::MAX_PAGE_SIZE,
+            });
+        }
+        self.fetch_eod_page(request, limit.get(), offset)
+    }
+
     const fn resolve_pagination(
         &self,
         limit: Option<PageLimit>,
@@ -476,6 +505,53 @@ mod tests {
         mock1.assert();
         mock2.assert();
         assert_that!(entries.len(), eq(2));
+        Ok(())
+    }
+
+    #[googletest::test]
+    fn fetch_eod_page_returns_pagination_meta_and_validates_limit()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let mut server = Server::new();
+        let page = r#"{
+            "pagination": { "limit": 1000, "offset": 10, "count": 1, "total": 25 },
+            "data": [{
+                "open": 100.0, "high": 105.0, "low": 99.0, "close": 104.0, "volume": 1000.0,
+                "symbol": "AAPL", "exchange": "XNAS", "date": "2025-04-04T00:00:00+0000"
+            }]
+        }"#;
+
+        let mock = server
+            .mock("GET", "/v2/eod")
+            .match_query(Matcher::AllOf(vec![
+                Matcher::UrlEncoded("access_key".into(), "key".into()),
+                Matcher::UrlEncoded("symbols".into(), "AAPL".into()),
+                Matcher::UrlEncoded("limit".into(), "1000".into()),
+                Matcher::UrlEncoded("offset".into(), "10".into()),
+            ]))
+            .with_status(200)
+            .with_body(page)
+            .create();
+
+        let client = MarketstackClient::with_base_url("key", Url::parse(&server.url())?);
+        let request = MarketstackEodRequest::new(["AAPL"]);
+        let limit = NonZero::new(1000_u16).ok_or("nonzero limit")?;
+        let response = client.eod_page(&request, limit, 10)?;
+        mock.assert();
+
+        assert_that!(response.pagination.offset, eq(10));
+        assert_that!(response.pagination.count, eq(1));
+        assert_that!(response.pagination.total, eq(25));
+        assert_that!(response.pagination.next_offset(), some(eq(11)));
+        assert_that!(response.data.len(), eq(1));
+
+        let too_large = NonZero::new(1001_u16).ok_or("nonzero too_large")?;
+        assert_that!(
+            client.eod_page(&request, too_large, 0),
+            err(pat!(MarketstackError::InvalidPaginationLimit {
+                limit: eq(&1001_u16),
+                max: eq(&1000_u16),
+            }))
+        );
         Ok(())
     }
 }

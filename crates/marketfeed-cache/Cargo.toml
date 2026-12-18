@@ -1,0 +1,30 @@
+[package]
+name = "marketfeed-cache"
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "SQLite-backed demand-driven cache, quota throttler, and bitemporal historical archive for marketfeed"
+readme = "README.md"
+keywords = ["finance", "market-data", "cache", "sqlite", "throttling"]
+categories = ["caching", "database", "finance"]
+
+[dependencies]
+chrono.workspace = true
+chrono-tz.workspace = true
+cron.workspace = true
+directories.workspace = true
+marketfeed.workspace = true
+rusqlite.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+googletest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
