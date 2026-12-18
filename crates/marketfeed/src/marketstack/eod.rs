@@ -142,6 +142,28 @@ pub struct MarketstackEodResponse {
     pub data: Vec<MarketstackEodEntry>,
 }
 
+/// Indicates whether a paginated fetch retrieved all available items or stopped at the configured
+/// page limit / safety ceiling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PaginationCompletion {
+    /// All pages reported by the server were retrieved.
+    Complete,
+    /// Additional pages remained when the configured page limit or safety ceiling was reached.
+    LimitReached,
+}
+
+/// Result of a paginated Marketstack `/v2/eod` fetch including upstream request accounting.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+pub struct MarketstackEodFetch {
+    /// Concatenated EOD entries across all retrieved pages.
+    pub entries: Vec<MarketstackEodEntry>,
+    /// Number of upstream HTTP requests sent to satisfy the query.
+    pub requests_sent: u32,
+    /// Whether all pages were retrieved or pagination stopped at the configured limit.
+    pub completion: PaginationCompletion,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
