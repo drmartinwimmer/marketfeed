@@ -7,6 +7,11 @@
       "release-type": "rust",
       "package-name": "marketfeed",
       "component": "marketfeed"
+    },
+    "crates/marketfeed-cache": {
+      "release-type": "rust",
+      "package-name": "marketfeed-cache",
+      "component": "marketfeed-cache"
     }
   },
   "plugins": [
@@ -17,7 +22,7 @@
     {
       "type": "linked-versions",
       "groupName": "marketfeed",
-      "components": ["marketfeed"]
+      "components": ["marketfeed", "marketfeed-cache"]
     }
   ]
 }

@@ -4,19 +4,19 @@
 [![Crates.io](https://img.shields.io/crates/v/marketfeed.svg)](https://crates.io/crates/marketfeed)
 [![Docs.rs](https://docs.rs/marketfeed/badge.svg)](https://docs.rs/marketfeed)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![MSRV: 1.88+](https://img.shields.io/badge/MSRV-1.88%2B-blue.svg?logo=rust)](https://www.rust-lang.org/)
+[![MSRV: 1.89+](https://img.shields.io/badge/MSRV-1.89%2B-blue.svg?logo=rust)](https://www.rust-lang.org/)
 
 Multi-crate Rust workspace for querying, caching, archiving, composing, and validating financial market and currency data.
 
 ## Workspace Crates
 
-| Crate                               | Status    | Description                                                                                                                 |
-| ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [`marketfeed`](./crates/marketfeed) | Active    | Stateless, lossless Rust client library and optional CLI for financial market APIs and exchange CSV exports                 |
-| `marketfeed-cache`                  | Specified | SQLite-backed bitemporal historical archive, demand-driven caching, configurable throttling/quotas, and generic import APIs |
-| `marketfeed-series`                 | Planned   | Composed time-series construction, adjustments, FX conversion, declarative data-quality workarounds, and pure validation    |
-| `marketfeed-cli`                    | Planned   | Feature-gated CLI binary exposing raw sources, cache management, series queries, and `validate` subcommands                 |
-| `marketfeed-server`                 | Planned   | Feature-gated HTTP server exposing `marketfeed-cache` (and optionally `marketfeed-series`) for shared multi-machine access  |
+| Crate                                           | Status  | Description                                                                                                                 |
+| ----------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [`marketfeed`](./crates/marketfeed)             | Active  | Stateless, lossless Rust client library and optional CLI for financial market APIs and exchange CSV exports                 |
+| [`marketfeed-cache`](./crates/marketfeed-cache) | Active  | SQLite-backed bitemporal historical archive, demand-driven caching, configurable throttling/quotas, and generic import APIs |
+| `marketfeed-series`                             | Planned | Composed time-series construction, adjustments, FX conversion, declarative data-quality workarounds, and pure validation    |
+| `marketfeed-cli`                                | Planned | Feature-gated CLI binary exposing raw sources, cache management, series queries, and `validate` subcommands                 |
+| `marketfeed-server`                             | Planned | Feature-gated HTTP server exposing `marketfeed-cache` (and optionally `marketfeed-series`) for shared multi-machine access  |
 
 ## Architecture & Specifications
 

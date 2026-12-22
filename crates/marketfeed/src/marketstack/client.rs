@@ -1,4 +1,7 @@
-use crate::marketstack::eod::{MarketstackEodEntry, MarketstackEodRequest, MarketstackEodResponse};
+use crate::marketstack::eod::{
+    MarketstackEodEntry, MarketstackEodFetch, MarketstackEodRequest, MarketstackEodResponse,
+    PaginationCompletion,
+};
 use crate::marketstack::error::{MarketstackError, MarketstackErrorEnvelope};
 use crate::pagination::PageLimit;
 use reqwest::blocking::Client;
@@ -86,6 +89,21 @@ impl MarketstackClient {
         &self,
         request: &MarketstackEodRequest,
     ) -> Result<Vec<MarketstackEodEntry>, MarketstackError> {
+        self.eod_with_stats(request).map(|fetch| fetch.entries)
+    }
+
+    /// Queries the `/v2/eod` endpoint with transparent pagination and returns both the entries and
+    /// the number of upstream HTTP requests sent.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`MarketstackError`] if the client's access key is empty, `request.symbols` is
+    /// empty, the requested page limit exceeds [`Self::MAX_PAGE_SIZE`], the HTTP request fails, or
+    /// Marketstack returns an error.
+    pub fn eod_with_stats(
+        &self,
+        request: &MarketstackEodRequest,
+    ) -> Result<MarketstackEodFetch, MarketstackError> {
         if self.access_key.trim().is_empty() {
             return Err(MarketstackError::MissingAccessKey);
         }
@@ -96,18 +114,30 @@ impl MarketstackClient {
         let pagination = self.resolve_pagination(request.limit)?;
         let mut entries = Vec::new();
         let mut offset = 0_u32;
+        let mut requests_sent = 0_u32;
+        let mut completion = PaginationCompletion::Complete;
 
-        for _ in 0..pagination.max_pages {
+        for page_index in 0..pagination.max_pages {
             let page = self.fetch_eod_page(request, pagination.page_size, offset)?;
+            requests_sent = requests_sent.saturating_add(1);
             let next_offset = page.pagination.next_offset();
             entries.extend(page.data);
             let Some(next) = next_offset else {
+                completion = PaginationCompletion::Complete;
                 break;
             };
+            if page_index + 1 >= pagination.max_pages {
+                completion = PaginationCompletion::LimitReached;
+                break;
+            }
             offset = next;
         }
 
-        Ok(entries)
+        Ok(MarketstackEodFetch {
+            entries,
+            requests_sent,
+            completion,
+        })
     }
 
     const fn resolve_pagination(
@@ -476,6 +506,42 @@ mod tests {
         mock1.assert();
         mock2.assert();
         assert_that!(entries.len(), eq(2));
+        Ok(())
+    }
+
+    #[googletest::test]
+    fn fetch_eod_with_stats_reports_request_count_and_completion()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let mut server = Server::new();
+        let page1 = r#"{
+            "pagination": { "limit": 1000, "offset": 0, "count": 1, "total": 3 },
+            "data": [{
+                "open": 100.0, "high": 105.0, "low": 99.0, "close": 104.0, "volume": 1000.0,
+                "symbol": "AAPL", "exchange": "XNAS", "date": "2025-04-04T00:00:00+0000"
+            }]
+        }"#;
+
+        let mock = server
+            .mock("GET", "/v2/eod")
+            .match_query(Matcher::AllOf(vec![
+                Matcher::UrlEncoded("access_key".into(), "key".into()),
+                Matcher::UrlEncoded("symbols".into(), "AAPL".into()),
+                Matcher::UrlEncoded("limit".into(), "1000".into()),
+                Matcher::UrlEncoded("offset".into(), "0".into()),
+            ]))
+            .with_status(200)
+            .with_body(page1)
+            .create();
+
+        let client = MarketstackClient::with_base_url("key", Url::parse(&server.url())?);
+        let one_page = PageLimit::pages(1).ok_or("nonzero page")?;
+        let request = MarketstackEodRequest::new(["AAPL"]).with_limit(one_page);
+        let result = client.eod_with_stats(&request)?;
+        mock.assert();
+
+        assert_that!(result.entries.len(), eq(1));
+        assert_that!(result.requests_sent, eq(1));
+        assert_that!(result.completion, eq(PaginationCompletion::LimitReached));
         Ok(())
     }
 }

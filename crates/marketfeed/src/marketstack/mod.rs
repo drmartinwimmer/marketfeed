@@ -5,5 +5,8 @@ mod eod;
 mod error;
 
 pub use client::MarketstackClient;
-pub use eod::{MarketstackEodEntry, MarketstackEodRequest, MarketstackEodResponse};
+pub use eod::{
+    MarketstackEodEntry, MarketstackEodFetch, MarketstackEodRequest, MarketstackEodResponse,
+    PaginationCompletion,
+};
 pub use error::{MarketstackError, MarketstackServerError};

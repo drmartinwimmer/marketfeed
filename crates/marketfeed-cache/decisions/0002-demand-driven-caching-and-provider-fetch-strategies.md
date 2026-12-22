@@ -1,4 +1,4 @@
-# 0002. Demand-Driven Caching and Provider-Aware Fetch Strategies
+# 0002. Separated Cache Updates, Read-Only Queries, and Provider Fetch Strategies
 
 ## Status
 
@@ -6,38 +6,35 @@ Accepted
 
 ## Context
 
-Financial market data APIs exhibit distinct pricing, pagination, and mutability characteristics that make naive HTTP request-key caching inefficient:
+Combining live upstream fetching, multi-symbol quota batching, throttling fallbacks, and bitemporal reads inside a single query API couples two fundamentally different operations:
 
-- **Marketstack `/v2/eod`** meters usage per HTTP page (up to 1,000 rows per page) regardless of symbol count or date span. Narrowing a recent fetch to 2 days for a single symbol costs the same single credit as fetching a full 1,000-row page across a batch of symbols, while losing free overlap that catches late exchange corrections. Meanwhile, older historical dates are mostly immutable except for occasional retroactive corporate-action adjustments or upstream data-quality fixes.
-- **OpenExchangeRates** charges 1 request whether the caller filters to a single currency or requests the full currency sheet (including alternative/crypto currencies), and closed past historical dates are effectively immutable.
-- **CoinMarketCap `/v2/cryptocurrency/quotes/latest`** exposes only point-in-time latest snapshots without historical backfill.
-- Non-trading days (weekends and market holidays) legitimately return zero entries; without recording negative coverage, repeated queries over those dates would trigger endless redundant fetches.
+1. **Reading market data** is typically per-symbol, side-effect-free, and needs to work offline or against an `as-of` timestamp without requiring API clients or retry policies.
+2. **Updating the cache** benefits from explicit multi-symbol batching (Marketstack and CoinMarketCap bill per call/page regardless of symbol count), unfiltered full-sheet OXR fetches, and explicit quota-reserve control over historical backfills.
+
+Meanwhile, `marketfeed` intentionally encapsulates provider-specific pagination behind `PageLimit` rather than exposing raw offset/page mechanics to downstream crates.
 
 ## Decision
 
-Implement coverage-tracked, provider-aware caching controlled by explicit per-query cache policies:
+Strictly separate read-only cache queries from explicit per-provider cache update operations, while keeping `marketfeed`'s pagination abstraction intact:
 
-- **Coverage tracking (including negative coverage)**:
-  - Record the date/time spans covered by each successful fetch (including empty responses) so non-trading days and holidays within a covered window are recognized as confirmed empty rather than cache misses.
-- **Provider-aware upstream strategies**:
+- **Read-only queries**:
+  - Expose direct per-provider read methods taking minimal parameters (`symbol`/`base`/`source_key`, optional range, optional `as_of`) that read strictly from SQLite and never invoke upstream HTTP clients.
+  - Default reads merge the latest stored version per natural key across fetches (covering gaps across historical fetches); `as_of` reads restrict to `first_fetched_at <= as_of`.
+- **Explicit provider-aware update methods**:
+  - Accept upstream client references directly (no stored trait objects on the cache) plus explicit `RefreshMode` (`IfStale` or `Force`) and timestamp `now`.
   - **Marketstack EOD**:
-    - Treat multi-symbol batch queries as a first-class API (explicitly requested batches only—never silently piggybacking unrelated symbols from the database).
-    - When recent data is stale, fetch a **full page (`limit = 1000`, descending)** across the stale symbols in the batch, capturing recent overlap at 1 page credit.
-    - When older requested dates lack coverage, backfill full pages (`limit = 1000`) only for symbols with uncovered ranges, bounded at the uncovered boundary.
-    - Support a two-tier freshness model: frequent _tail_ freshness for recent dates plus an optional low-priority _historical refresh_ cadence (staggered per symbol and guarded by a configurable quota reserve) that occasionally reloads full history (`PageLimit::All`) to pick up retroactive adjustments or upstream fixes without starving urgent fetches.
-    - Where exact per-page throttling requires page-level control or pagination metadata, small strictly stateless additions to `marketfeed` are permitted.
+    - `update_marketstack_recent` batches stale symbols into one `PageLimit::Pages(1)` (`SortOrder::Desc`) call, capturing recent overlap at 1 request credit and recording negative coverage for empty responses.
+    - `update_marketstack_history` performs bounded range backfill or full-history reload (`PageLimit::All`, `SortOrder::Desc`) for a symbol, guarded by a configurable quota reserve (`min_remaining_quota`) so low-priority historical reloads never starve recent updates.
+    - Uses `MarketstackClient::eod_with_stats` so `marketfeed` preserves opaque pagination while reporting exact `requests_sent` for quota accounting.
   - **OpenExchangeRates**:
-    - Always request the unfiltered full currency sheet (including alternative currencies) upstream for the same single API credit, applying symbol filtering only when reading from the cache.
-    - Treat closed past `historical(date)` snapshots as permanently covered unless explicitly refreshed; govern `latest()` by configured freshness rules.
+    - `update_oxr_latest` fetches the unfiltered full currency sheet (including alternative currencies) when stale.
+    - `update_oxr_historical` fetches uncovered closed past dates in a requested `DateRange` (unfiltered full sheet including alternative currencies), skipping permanently covered past dates and stopping cleanly if throttled.
   - **CoinMarketCap**:
-    - Accumulate timestamped `quotes/latest` snapshots in SQLite. Serve date-range queries from stored snapshots and trigger upstream fetches only when the latest snapshot exceeds configured freshness (batching requested symbols into a single call).
-- **Explicit query policies & bitemporal reads**:
-  - Support per-query policies: `CacheOrFetch`, `CacheOnly` (strictly offline), `ForceRefresh`, and `StaleOnThrottle`.
-  - Default reads merge the latest stored version per natural key across all fetches (filling gaps from earlier or complementary fetches); `as_of` queries restrict reads to `first_fetched_at <= as_of` and never perform network I/O.
+    - `update_coinmarketcap` batches stale symbols into one `quotes_latest` call, records actual `status.credit_count` as cost, and accumulates timestamped snapshots losslessly.
 
 ## Consequences
 
-- **Positive**: Dramatically reduces upstream API credit consumption through multi-symbol batching, full-page overlap, full-sheet OXR caching, and negative coverage tracking.
-- **Positive**: Captures late corrections and retroactive corporate-action updates without breaking bitemporal history or starving live queries.
-- **Positive**: Offline/reproducible `as_of` reads and demand-driven live fetches share one coherent query model.
-- **Trade-off**: Provider-specific fetch planners are more involved than a generic URL key-value cache and require dedicated test coverage per provider.
+- **Positive**: Read APIs are minimal, pure, offline-safe, and free of query-policy objects or upstream client coupling.
+- **Positive**: Multi-symbol batching and historical quota reserves are explicit, predictable, and easy to reason about.
+- **Positive**: `marketfeed`'s transparent pagination abstraction remains unbroken while still giving `marketfeed-cache` exact request-count accounting.
+- **Trade-off**: Callers that want fresh data explicitly invoke an update step before reading rather than triggering network I/O transparently inside read calls.
