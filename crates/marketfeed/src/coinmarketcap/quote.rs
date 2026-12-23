@@ -383,4 +383,30 @@ mod tests {
         assert_that!(&roundtrip, eq(&response));
         Ok(())
     }
+
+    #[googletest::test]
+    fn deserialize_currency_quote_preserves_high_precision_json_numbers()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let json = r#"{
+            "last_updated": "2025-04-04T12:00:00Z",
+            "price": 84250.123456789012345678,
+            "volume_24h": 12345678901234567890.12345,
+            "percent_change_24h": 1.234567890123456789e-5
+        }"#;
+
+        let quote: CoinmarketcapCurrencyQuote = serde_json::from_str(json)?;
+        assert_that!(
+            quote.price.map(|d| d.to_string()).as_deref(),
+            some(eq("84250.123456789012345678"))
+        );
+        assert_that!(
+            quote.volume_24h.map(|d| d.to_string()).as_deref(),
+            some(eq("12345678901234567890.12345"))
+        );
+        assert_that!(
+            quote.percent_change_24h.map(|d| d.to_string()).as_deref(),
+            some(eq("0.00001234567890123456789"))
+        );
+        Ok(())
+    }
 }

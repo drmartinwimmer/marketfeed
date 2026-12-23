@@ -157,4 +157,35 @@ mod tests {
         };
         assert_that!(&earlier, lt(&later));
     }
+
+    #[googletest::test]
+    fn deserialize_oxr_rates_preserves_arbitrary_decimal_precision()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let json = r#"{
+            "disclaimer": "d",
+            "license": "l",
+            "timestamp": 1700000000,
+            "base": "USD",
+            "rates": {
+                "EUR": 0.912543210987654321098765,
+                "BTC": 1.1867213456789012345e-5,
+                "GBP": 0.7850
+            }
+        }"#;
+
+        let rates: OxrRates = serde_json::from_str(json)?;
+        assert_that!(
+            rates.rates.get("EUR").map(ToString::to_string).as_deref(),
+            some(eq("0.912543210987654321098765"))
+        );
+        assert_that!(
+            rates.rates.get("BTC").map(ToString::to_string).as_deref(),
+            some(eq("0.000011867213456789012345"))
+        );
+        assert_that!(
+            rates.rates.get("GBP").map(ToString::to_string).as_deref(),
+            some(eq("0.7850"))
+        );
+        Ok(())
+    }
 }

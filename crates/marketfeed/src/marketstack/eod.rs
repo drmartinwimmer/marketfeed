@@ -220,4 +220,42 @@ mod tests {
         assert_that!(&earlier, lt(&entry));
         Ok(())
     }
+
+    #[googletest::test]
+    fn deserialize_eod_entry_preserves_arbitrary_decimal_precision_and_scale()
+    -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let json = r#"{
+            "date": "2025-08-20T00:00:00+0000",
+            "open": 190.10,
+            "close": 12345678901234567890.12345678,
+            "dividend": 5.06e-6,
+            "split_factor": 1.333333333333333333333333333,
+            "symbol": "PREC",
+            "exchange": "XNAS"
+        }"#;
+
+        let entry: MarketstackEodEntry = serde_json::from_str(json)?;
+        assert_that!(
+            entry.open.map(|d| d.to_string()).as_deref(),
+            some(eq("190.10"))
+        );
+        assert_that!(
+            entry.close.map(|d| d.to_string()).as_deref(),
+            some(eq("12345678901234567890.12345678"))
+        );
+        assert_that!(entry.dividend, some(eq(Decimal::from_str("0.00000506")?)));
+        assert_that!(
+            entry.split_factor.map(|d| d.to_string()).as_deref(),
+            some(eq("1.333333333333333333333333333"))
+        );
+
+        let serialized = serde_json::to_string(&entry)?;
+        assert_that!(
+            &serialized,
+            contains_substring("\"12345678901234567890.12345678\"")
+        );
+        let roundtrip: MarketstackEodEntry = serde_json::from_str(&serialized)?;
+        assert_that!(&roundtrip, eq(&entry));
+        Ok(())
+    }
 }
