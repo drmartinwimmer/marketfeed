@@ -107,7 +107,7 @@ When folding multiple `day` sources onto a dense `DailySeries`, slot precedence 
 
 - **Configuration integrity**: Duplicate symbols/aliases, unresolved or cyclic `base` references, inverted date windows, invalid scales (`<= 0` or non-finite), symbols with empty source lists, or a first active source configured with `mode: validate`.
 - **Value & structural sanity**: Non-finite values, non-positive prices or split ratios (`<= 0`), negative dividends, dividends greater than or equal to the unadjusted close price on the same date, or ordering violations.
-- **Freshness & coverage**: Per-track configurable `max_age` (`Days`, `Months`, `Years` evaluated against explicit `now`), consecutive `Gap` runs exceeding a configurable `max_gap_days` threshold, and cache freshness staleness surfaced from `CacheResult`.
+- **Freshness & coverage**: Per-track configurable `max_age` (`Days`, `Months`, `Years` evaluated against explicit `now`) and consecutive `Gap` runs exceeding a configurable `max_gap_days` threshold.
 - **Split-aware cliff / jump detection**: Single-day relative price moves exceeding a configurable threshold evaluated on `SplitAdjusted` prices so recorded splits do not trigger false alarms while unrecorded splits or bad ticks surface immediately.
 - **Cross-source discrepancies**: Value mismatches and missing points discovered by `validate` and `amend` sources beyond a configurable relative tolerance (`discrepancy_tolerance`).
 - **Event frequency & metadata consistency**: Configurable minimum/maximum event counts per rolling/calendar window (e.g., dividend cadence checks) and upstream currency checks comparing provider `price_currency` metadata (when present) against the symbol's configured `base`.
