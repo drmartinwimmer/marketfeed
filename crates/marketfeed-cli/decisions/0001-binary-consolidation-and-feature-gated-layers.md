@@ -16,9 +16,9 @@ Consolidate the `marketfeed` executable exclusively into `crates/marketfeed-cli`
 
 - **Single `marketfeed` binary owned by `marketfeed-cli`**:
   - Move CLI argument parsing, subcommand dispatch, and `main.rs` out of `crates/marketfeed` into `crates/marketfeed-cli`, removing `clap`, `src/main.rs`, `src/commands.rs`, and the `cli` feature from `crates/marketfeed` so `marketfeed` becomes a 100% pure library crate.
-  - Preserve the binary name `marketfeed` and keep raw provider subcommands (`marketstack`, `coinmarketcap`, `oxr`, `xetra`, `investing`) at the top level for seamless continuity with existing invocations.
+  - Preserve the binary name `marketfeed` while organizing direct online provider calls under `marketfeed live <provider>` and offline CSV parsing under `marketfeed parse <source>` so the top-level CLI remains clean and closely symmetric with `marketfeed cache query <provider>` and `marketfeed cache import <source>` (accepting a deliberate pre-1.0 CLI breaking change rather than keeping five provider names at the root).
 - **Additive feature hierarchy (`default = ["cache", "series"]`)**:
-  - **Base (`--no-default-features`)**: Depends only on `marketfeed` and CLI plumbing; exposes raw provider subcommands with zero SQLite or series dependencies.
+  - **Base (`--no-default-features`)**: Depends only on `marketfeed` and CLI plumbing; exposes `live` and `parse` subcommands with zero SQLite or series dependencies.
   - **`cache`**: Adds optional `marketfeed-cache` dependency and enables the `cache` subcommand group (`update`, `query`, `import`, `audit`) plus `--cache-db` and `--cache-config` global flags.
   - **`series`**: Enables `cache` and adds optional `marketfeed-series` dependency, enabling the `series` subcommand group (`list`, `query`, `price`, `update`), the top-level `validate` subcommand, and `--series-config`.
   - Enable `["cache", "series"]` by default so `cargo install marketfeed-cli` and the Nix flake package ship the full-featured `marketfeed` binary out of the box, while lean builds remain one `--no-default-features` flag away.

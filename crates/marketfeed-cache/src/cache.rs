@@ -10,12 +10,13 @@ use crate::model::{
 };
 use crate::oxr::{OxrStore, OxrUpstream};
 use chrono::{DateTime, NaiveDate, Utc};
+use directories::ProjectDirs;
 use marketfeed::coinmarketcap::CoinmarketcapAssetQuote;
 use marketfeed::investing::InvestingEntry;
 use marketfeed::marketstack::MarketstackEodEntry;
 use marketfeed::oxr::OxrRates;
 use marketfeed::xetra::XetraEntry;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Concise backend-agnostic read interface implemented by [`SqliteCache`] and future remote HTTP
 /// clients targeting `marketfeed-server`.
@@ -92,6 +93,33 @@ pub struct SqliteCache {
 }
 
 impl SqliteCache {
+    /// Standard SQLite cache database file name (`"cache.sqlite"`).
+    pub const DEFAULT_FILE_NAME: &'static str = "cache.sqlite";
+
+    /// Returns the default OS data file path (`<data_dir>/marketfeed/cache.sqlite`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError::DefaultDirUnavailable`] if the user data directory cannot be
+    /// determined.
+    pub fn default_path() -> Result<PathBuf, CacheError> {
+        let dirs =
+            ProjectDirs::from("", "", "marketfeed").ok_or(CacheError::DefaultDirUnavailable)?;
+        Ok(dirs.data_dir().join(Self::DEFAULT_FILE_NAME))
+    }
+
+    /// Opens or creates the persistent WAL-mode SQLite cache at the default OS data path
+    /// (`<data_dir>/marketfeed/cache.sqlite`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError`] if the data directory cannot be determined, `config` is invalid, the
+    /// database cannot be opened/migrated, or its schema version is newer than supported.
+    pub fn open_default(config: CacheConfig) -> Result<Self, CacheError> {
+        let path = Self::default_path()?;
+        Self::open(&path, config)
+    }
+
     /// Opens or creates a persistent WAL-mode SQLite cache at `path`.
     ///
     /// # Errors
@@ -412,6 +440,19 @@ impl SqliteCache {
         CoinmarketcapStore::observations_for_fetch(&self.db, fetch_id)
     }
 
+    /// Lists the full bitemporal version history for CoinMarketCap `(symbol, date)` (UTC date).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError`] on invalid input, SQLite, or decoding failures.
+    pub fn coinmarketcap_observation_history(
+        &self,
+        symbol: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<CoinmarketcapAssetQuote>>, CacheError> {
+        CoinmarketcapStore::observation_history(&self.db, symbol, date)
+    }
+
     /// Lists all OpenExchangeRates observations linked to `fetch_id`.
     ///
     /// # Errors
@@ -422,6 +463,19 @@ impl SqliteCache {
         fetch_id: i64,
     ) -> Result<Vec<ObservationVersion<OxrRates>>, CacheError> {
         OxrStore::observations_for_fetch(&self.db, fetch_id)
+    }
+
+    /// Lists the full bitemporal version history for OpenExchangeRates `(base, date)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError`] on invalid input, SQLite, or decoding failures.
+    pub fn oxr_observation_history(
+        &self,
+        base: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<OxrRates>>, CacheError> {
+        OxrStore::observation_history(&self.db, base, date)
     }
 
     /// Lists all Xetra observations linked to `fetch_id`.
@@ -436,6 +490,19 @@ impl SqliteCache {
         CsvStore::xetra_observations_for_fetch(&self.db, fetch_id)
     }
 
+    /// Lists the full bitemporal version history for Xetra `(source_key, date)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError`] on invalid input, SQLite, or decoding failures.
+    pub fn xetra_observation_history(
+        &self,
+        source_key: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<XetraEntry>>, CacheError> {
+        CsvStore::xetra_observation_history(&self.db, source_key, date)
+    }
+
     /// Lists all Investing.com observations linked to `fetch_id`.
     ///
     /// # Errors
@@ -446,6 +513,19 @@ impl SqliteCache {
         fetch_id: i64,
     ) -> Result<Vec<ObservationVersion<InvestingEntry>>, CacheError> {
         CsvStore::investing_observations_for_fetch(&self.db, fetch_id)
+    }
+
+    /// Lists the full bitemporal version history for Investing.com `(source_key, date)`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError`] on invalid input, SQLite, or decoding failures.
+    pub fn investing_observation_history(
+        &self,
+        source_key: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<InvestingEntry>>, CacheError> {
+        CsvStore::investing_observation_history(&self.db, source_key, date)
     }
 }
 
@@ -630,6 +710,106 @@ mod tests {
             let decoded: CacheResult<MarketstackEodEntry> = serde_json::from_str(&encoded)?;
             assert_that!(&decoded, eq(&res));
         }
+        Ok(())
+    }
+
+    #[googletest::test]
+    fn query_observation_history_supports_oxr_coinmarketcap_xetra_and_investing()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use marketfeed::coinmarketcap::CoinmarketcapAssetQuote;
+        use std::collections::BTreeMap;
+
+        let mut cache = SqliteCache::open_in_memory(CacheConfig::default())?;
+        let d1 = NaiveDate::from_ymd_opt(2025, 4, 4).ok_or("d1")?;
+        let t1 = Utc
+            .with_ymd_and_hms(2025, 4, 4, 12, 0, 0)
+            .single()
+            .ok_or("t1")?;
+        let t2 = Utc
+            .with_ymd_and_hms(2025, 4, 5, 12, 0, 0)
+            .single()
+            .ok_or("t2")?;
+
+        // OXR two versions on the same date
+        let oxr_v1 = OxrRates {
+            disclaimer: "d".to_string(),
+            license: "l".to_string(),
+            timestamp: t1.timestamp(),
+            base: "USD".to_string(),
+            rates: BTreeMap::from([("EUR".to_string(), Decimal::new(91, 2))]),
+        };
+        let oxr_v2 = OxrRates {
+            rates: BTreeMap::from([("EUR".to_string(), Decimal::new(92, 2))]),
+            ..oxr_v1.clone()
+        };
+        let _ = cache.import_oxr_rates(
+            OxrEndpointKind::Historical,
+            &[oxr_v1],
+            &ImportMetadata::new(t1),
+        )?;
+        let _ = cache.import_oxr_rates(
+            OxrEndpointKind::Historical,
+            &[oxr_v2],
+            &ImportMetadata::new(t2),
+        )?;
+        let oxr_hist = cache.oxr_observation_history("USD", d1)?;
+        assert_that!(oxr_hist.len(), eq(2));
+
+        // CoinMarketCap history on UTC date
+        let cmc_q = CoinmarketcapAssetQuote {
+            id: 1,
+            name: "Bitcoin".to_string(),
+            symbol: "BTC".to_string(),
+            slug: "bitcoin".to_string(),
+            num_market_pairs: None,
+            date_added: None,
+            tags: Vec::new(),
+            max_supply: None,
+            circulating_supply: None,
+            total_supply: None,
+            is_active: None,
+            infinite_supply: None,
+            minted_market_cap: None,
+            platform: None,
+            cmc_rank: None,
+            is_fiat: None,
+            self_reported_circulating_supply: None,
+            self_reported_market_cap: None,
+            tvl_ratio: None,
+            last_updated: Some(t1),
+            quote: BTreeMap::new(),
+        };
+        let _ = cache.import_coinmarketcap_quotes(&[cmc_q], &ImportMetadata::new(t1))?;
+        let cmc_hist = cache.coinmarketcap_observation_history("BTC", d1)?;
+        assert_that!(cmc_hist.len(), eq(1));
+
+        // Xetra & Investing history on date
+        let xetra = XetraEntry {
+            date: d1,
+            open: Decimal::from(40),
+            close: Decimal::from(41),
+            high: Decimal::from(42),
+            low: Decimal::from(39),
+            volume: 100,
+            volume_units: 10,
+        };
+        let _ = cache.import_xetra("enr", &[xetra], &ImportMetadata::new(t1))?;
+        assert_that!(cache.xetra_observation_history("enr", d1)?.len(), eq(1));
+
+        let inv = InvestingEntry {
+            date: d1,
+            price: Some(Decimal::from(150)),
+            open: Some(Decimal::from(149)),
+            high: Some(Decimal::from(151)),
+            low: Some(Decimal::from(148)),
+            volume: Some(Decimal::from(1000)),
+            change_percent: None,
+        };
+        let _ = cache.import_investing("goog", &[inv], &ImportMetadata::new(t1))?;
+        assert_that!(
+            cache.investing_observation_history("goog", d1)?.len(),
+            eq(1)
+        );
         Ok(())
     }
 }

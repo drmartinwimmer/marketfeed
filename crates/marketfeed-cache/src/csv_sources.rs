@@ -99,6 +99,42 @@ impl CsvStore {
         SqliteDb::collect_observation_versions(&mut stmt, params![fetch_id])
     }
 
+    pub(crate) fn xetra_observation_history(
+        db: &SqliteDb,
+        source_key: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<XetraEntry>>, CacheError> {
+        Self::check_source_key_non_empty(source_key)?;
+        let mut stmt = db.conn().prepare(
+            "SELECT observation_id, first_fetched_at, last_confirmed_at, origin, payload_json
+             FROM xetra_observations
+             WHERE source_key = ?1 AND obs_date = ?2
+             ORDER BY first_fetched_at ASC, observation_id ASC",
+        )?;
+        SqliteDb::collect_observation_versions(
+            &mut stmt,
+            params![source_key, TimestampCodec::format_date(date)],
+        )
+    }
+
+    pub(crate) fn investing_observation_history(
+        db: &SqliteDb,
+        source_key: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<InvestingEntry>>, CacheError> {
+        Self::check_source_key_non_empty(source_key)?;
+        let mut stmt = db.conn().prepare(
+            "SELECT observation_id, first_fetched_at, last_confirmed_at, origin, payload_json
+             FROM investing_observations
+             WHERE source_key = ?1 AND obs_date = ?2
+             ORDER BY first_fetched_at ASC, observation_id ASC",
+        )?;
+        SqliteDb::collect_observation_versions(
+            &mut stmt,
+            params![source_key, TimestampCodec::format_date(date)],
+        )
+    }
+
     fn import_entries<T, F>(
         db: &mut SqliteDb,
         table: CsvTable,

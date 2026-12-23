@@ -4,6 +4,7 @@ members = [
   "crates/marketfeed",
   "crates/marketfeed-cache",
   "crates/marketfeed-series",
+  "crates/marketfeed-cli",
 ]
 
 [workspace.package]
@@ -22,6 +23,7 @@ directories = "6.0"
 googletest = "0.14"
 marketfeed = { path = "crates/marketfeed", version = "0.2.0" }
 marketfeed-cache = { path = "crates/marketfeed-cache", version = "0.2.0" }
+marketfeed-series = { path = "crates/marketfeed-series", version = "0.2.0" }
 mockito = "1.6"
 reqwest = { version = "0.12", default-features = false, features = [
   "blocking",

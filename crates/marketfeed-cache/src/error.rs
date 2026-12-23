@@ -44,6 +44,10 @@ pub enum CacheError {
         source: std::io::Error,
     },
 
+    /// Could not determine the default user configuration or data directory.
+    #[error("could not determine default user directory for marketfeed cache")]
+    DefaultDirUnavailable,
+
     /// Query or range contained `start > end`.
     #[error("invalid date range: start {start} is after end {end}")]
     InvalidDateRange {
