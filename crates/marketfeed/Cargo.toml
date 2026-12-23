@@ -5,27 +5,17 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Typed Rust client library and CLI for financial market and currency data sources"
+description = "Typed Rust client library for financial market and currency data sources"
 readme = "README.md"
 keywords = ["finance", "market-data", "stocks", "forex", "crypto"]
-categories = ["api-bindings", "command-line-utilities", "finance"]
+categories = ["api-bindings", "finance"]
 
 [lib]
 name = "marketfeed"
 path = "src/lib.rs"
 
-[[bin]]
-name = "marketfeed"
-path = "src/main.rs"
-required-features = ["cli"]
-
-[features]
-default = []
-cli = ["dep:clap"]
-
 [dependencies]
 chrono.workspace = true
-clap = { workspace = true, optional = true }
 csv.workspace = true
 directories.workspace = true
 reqwest.workspace = true

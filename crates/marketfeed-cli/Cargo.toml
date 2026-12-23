@@ -1,0 +1,40 @@
+[package]
+name = "marketfeed-cli"
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Feature-gated CLI binary for querying, caching, composing, and validating financial market data"
+readme = "README.md"
+keywords = ["finance", "market-data", "cli", "stocks", "forex"]
+categories = ["command-line-utilities", "finance"]
+
+[[bin]]
+name = "marketfeed"
+path = "src/main.rs"
+
+[features]
+default = ["cache", "series"]
+cache = ["dep:directories", "dep:marketfeed-cache"]
+series = ["cache", "dep:marketfeed-series"]
+
+[dependencies]
+chrono.workspace = true
+clap.workspace = true
+directories = { workspace = true, optional = true }
+marketfeed.workspace = true
+marketfeed-cache = { workspace = true, optional = true }
+marketfeed-series = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+googletest.workspace = true
+mockito.workspace = true
+rust_decimal.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

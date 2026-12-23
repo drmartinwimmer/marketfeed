@@ -912,7 +912,6 @@ name = "marketfeed"
 version = "0.2.0"
 dependencies = [
  "chrono",
- "clap",
  "csv",
  "directories",
  "googletest",
@@ -940,6 +939,25 @@ dependencies = [
  "serde",
  "serde_json",
  "strum",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "marketfeed-cli"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "clap",
+ "directories",
+ "googletest",
+ "marketfeed",
+ "marketfeed-cache",
+ "marketfeed-series",
+ "mockito",
+ "rust_decimal",
+ "serde",
+ "serde_json",
  "tempfile",
  "thiserror",
 ]
