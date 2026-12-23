@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.1](https://github.com/drmartinwimmer/marketfeed/compare/marketfeed-v0.2.0...marketfeed-v0.2.1) (2026-12-23)
+
+
+### Features
+
+* **cache:** implement marketfeed-cache crate ([85026a4](https://github.com/drmartinwimmer/marketfeed/commit/85026a4e4c85ea5168616a0d35e960c901556439))
+* **cache:** implement marketfeed-cache crate ([485b2bd](https://github.com/drmartinwimmer/marketfeed/commit/485b2bd33d529de16bee7921426a808cb859d35b))
+
+
+### Bug Fixes
+
+* **marketfeed:** enable arbitrary-precision JSON deserialization for Decimal ([32eafad](https://github.com/drmartinwimmer/marketfeed/commit/32eafaddb2112e65dd241da7107a7a272529e11a))
+* **marketfeed:** enable arbitrary-precision JSON deserialization for Decimal ([aa03c38](https://github.com/drmartinwimmer/marketfeed/commit/aa03c381a3d9c82e51a971d1db2c26272a20c76e))
+
 ## [0.2.0](https://github.com/drmartinwimmer/marketfeed/compare/marketfeed-v0.1.0...marketfeed-v0.2.0) (2026-11-17)
 
 
