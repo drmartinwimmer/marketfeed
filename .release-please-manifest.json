@@ -1,5 +1,6 @@
 {
   "crates/marketfeed": "0.2.0",
   "crates/marketfeed-cache": "0.2.0",
-  "crates/marketfeed-series": "0.2.0"
+  "crates/marketfeed-series": "0.2.0",
+  "crates/marketfeed-cli": "0.2.0"
 }

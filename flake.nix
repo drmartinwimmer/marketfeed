@@ -29,7 +29,7 @@
           cargo = toolchain;
           rustc = toolchain;
         };
-        cargoManifest = ./crates/marketfeed/Cargo.toml;
+        cargoManifest = ./crates/marketfeed-cli/Cargo.toml;
         marketfeedVersion =
           if builtins.pathExists cargoManifest then
             (builtins.fromTOML (builtins.readFile cargoManifest)).package.version
@@ -42,13 +42,12 @@
           cargoLock.lockFile = ./Cargo.lock;
           cargoBuildFlags = [
             "-p"
-            "marketfeed"
+            "marketfeed-cli"
           ];
           cargoTestFlags = [
             "-p"
-            "marketfeed"
+            "marketfeed-cli"
           ];
-          buildFeatures = [ "cli" ];
         };
         devShell = pkgs.mkShell {
           buildInputs = [

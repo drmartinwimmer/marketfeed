@@ -6,15 +6,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![MSRV: 1.89+](https://img.shields.io/badge/MSRV-1.89%2B-blue.svg?logo=rust)](https://www.rust-lang.org/)
 
-Typed Rust client library and CLI for financial market and currency data sources.
+Typed Rust client library for financial market and currency data sources.
 
 ## Overview
 
-`marketfeed` provides a clean, stateless Rust interface and CLI binary for querying and parsing financial market data across multiple online APIs and file-based exchange exports. It returns strongly typed Rust structs directly from each backend without opinionated caching, storage, or domain transformations—while transparently handling multi-page pagination where applicable.
+`marketfeed` provides a clean, stateless Rust interface for querying and parsing financial market data across multiple online APIs and file-based exchange exports. It returns strongly typed Rust structs directly from each backend without opinionated caching, storage, or domain transformations—while transparently handling multi-page pagination where applicable.
 
 - **Direct Typed Backend Responses**: Deserializes backend responses directly into Rust structs using `rust_decimal::Decimal` and `chrono` timestamps.
 - **Transparent Pagination**: Automatically handles offset/page iteration for paginated APIs (such as Marketstack) with configurable item, page, or full-fetch limits.
-- **Stateless & Composable**: Pure data-source client library and CLI without local database, mirror, or updater coupling.
+- **Stateless & Composable**: Pure data-source client library without local database, mirror, CLI, or updater coupling. For the standalone CLI binary, see [`marketfeed-cli`](../marketfeed-cli).
 
 ## Supported Data Sources
 
@@ -32,13 +32,15 @@ Typed Rust client library and CLI for financial market and currency data sources
 
 ```toml
 [dependencies]
-marketfeed = "0.1"
+marketfeed = "0.2"
 ```
 
 ### CLI
 
+The standalone `marketfeed` CLI binary is provided by [`marketfeed-cli`](../marketfeed-cli):
+
 ```bash
-cargo install marketfeed --features cli
+cargo install marketfeed-cli
 ```
 
 ## Library Usage

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [`crates/marketfeed-cli/decisions/0001-binary-consolidation-and-feature-gated-layers.md`](../../marketfeed-cli/decisions/0001-binary-consolidation-and-feature-gated-layers.md)
 
 ## Context
 

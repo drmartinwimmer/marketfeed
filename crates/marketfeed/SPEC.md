@@ -1,14 +1,14 @@
 # `marketfeed` Specification
 
-`marketfeed` is the core stateless, typed Rust client library and optional companion CLI binary in the [`marketfeed` workspace](../../SPEC.md) for querying online financial market and currency APIs and parsing exchange CSV exports.
+`marketfeed` is the core stateless, typed Rust client library in the [`marketfeed` workspace](../../SPEC.md) for querying online financial market and currency APIs and parsing exchange CSV exports.
 
 ## 1. Goals
 
 - **Stateless, Composable Data Access**: Provide focused, reusable interfaces to external market data backends without coupling to any downstream application's storage, caching, or domain model.
 - **Lossless Typed Representations**: Deserialize backend responses and CSV exports directly into strongly typed Rust structs using exact decimal numbers (`Decimal`) and typed calendar/UTC timestamps, preserving all source fields and nullable values without lossy conversion or silent record filtering.
 - **Transparent, Bounded Pagination**: Hide offset/page iteration loops behind a declarative pagination limit model so callers receive a unified collection while preventing runaway requests.
-- **Shared, Predictable Credential Loading**: Offer a standard file-based secrets loader usable by both the `marketfeed` CLI and downstream binaries built on the library, without implicit environment-variable coupling.
-- **Clean Library / CLI Separation**: Keep the library lightweight and free of CLI argument-parsing dependencies while offering an opt-in CLI binary that exposes each provider as a subcommand outputting JSON to `stdout`.
+- **Shared, Predictable Credential Loading**: Offer a standard file-based secrets loader usable by both [`marketfeed-cli`](../marketfeed-cli/SPEC.md) and downstream binaries built on the library, without implicit environment-variable coupling.
+- **Pure Library Footprint**: Keep `marketfeed` strictly free of CLI argument-parsing dependencies and standard-output printing (command-line tooling lives in [`marketfeed-cli`](../marketfeed-cli/SPEC.md)).
 - **Reliability & Strict Code Hygiene**: Avoid panics in production paths, surface all validation, transport, parsing, and server errors explicitly via structured provider-specific error types, and pass all automated formatting, linting, audit, and test checks.
 
 ## 2. Non-Goals & Architectural Boundaries
@@ -41,7 +41,7 @@ All changes to `marketfeed` must preserve the following invariants:
 3. **Chronological Total Ordering**: Time-series entry and quote snapshot types (`MarketstackEodEntry`, `CoinmarketcapAssetQuote`, `OxrRates`, `XetraEntry`, `InvestingEntry`) maintain a total order (`Ord`) anchored on their primary date or timestamp, and use `BTreeMap` for key-value maps so downstream consumers can sort, deduplicate, and serialize deterministically.
 4. **Fail-Fast Validation & Structured Errors**: Empty or whitespace-only API credentials, missing required query inputs (such as empty symbol lists), out-of-range page limits, and malformed CSV rows return explicit, typed errors. Structured API error payloads from online providers are decoded and surfaced regardless of HTTP status code.
 5. **Bounded Pagination**: Multi-page endpoints never loop unboundedly. Iteration terminates when a page returns zero items, when all reported items have been retrieved, or when the requested page count or configured safety ceiling is reached.
-6. **Optional CLI & Lazy Credentials**: The core library compiles without CLI dependencies (`clap` is gated behind the `cli` feature) and never prints to standard output. In the CLI binary, credentials are loaded lazily only for online subcommands; offline CSV subcommands execute without accessing secrets files.
+6. **Pure Library Isolation**: `marketfeed` compiles with zero CLI dependencies (`clap` lives exclusively in `marketfeed-cli`) and never prints to standard output.
 7. **Secrets Resolution Semantics**: Explicit secrets file paths fail if missing, unreadable, or invalid JSON. Directory-based resolution checks an application-specific configuration directory before falling back to the default `marketfeed` configuration directory; an absent file yields empty credentials, while any existing unreadable or malformed file fails explicitly.
 8. **Synchronous Pure-Rust Transport**: Online clients use synchronous blocking HTTP with pure-Rust TLS (`rustls`), avoiding mandatory async runtime or system OpenSSL dependencies.
 9. **Zero-Panic Production Code & Quality Gates**: Production code avoids panicking operations and silent error suppression, keeps the dependency footprint minimal, and satisfies all repository verification checks (formatting, Clippy, Purist, tests, security audit, MSRV consistency, and Nix builds).
