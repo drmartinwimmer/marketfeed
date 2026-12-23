@@ -31,8 +31,9 @@ rusqlite = { version = "0.44", default-features = false, features = [
 ] }
 rust_decimal = { version = "1.36", features = [
   "serde",
-  "serde-with-str",
+  "serde-with-arbitrary-precision",
   "serde-with-float",
+  "serde-with-str",
 ] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
