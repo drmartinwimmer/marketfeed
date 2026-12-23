@@ -1,0 +1,28 @@
+[package]
+name = "marketfeed-series"
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Normalized time-series construction, adjustments, FX conversion, and pure validation for marketfeed"
+readme = "README.md"
+keywords = ["finance", "market-data", "time-series", "forex", "validation"]
+categories = ["finance", "data-structures"]
+
+[dependencies]
+chrono.workspace = true
+marketfeed.workspace = true
+marketfeed-cache.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+strum.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+googletest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
