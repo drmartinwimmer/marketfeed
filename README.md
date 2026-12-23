@@ -10,13 +10,13 @@ Multi-crate Rust workspace for querying, caching, archiving, composing, and vali
 
 ## Workspace Crates
 
-| Crate                                           | Status  | Description                                                                                                                 |
-| ----------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [`marketfeed`](./crates/marketfeed)             | Active  | Stateless, lossless Rust client library and optional CLI for financial market APIs and exchange CSV exports                 |
-| [`marketfeed-cache`](./crates/marketfeed-cache) | Active  | SQLite-backed bitemporal historical archive, demand-driven caching, configurable throttling/quotas, and generic import APIs |
-| `marketfeed-series`                             | Planned | Composed time-series construction, adjustments, FX conversion, declarative data-quality workarounds, and pure validation    |
-| `marketfeed-cli`                                | Planned | Feature-gated CLI binary exposing raw sources, cache management, series queries, and `validate` subcommands                 |
-| `marketfeed-server`                             | Planned | Feature-gated HTTP server exposing `marketfeed-cache` (and optionally `marketfeed-series`) for shared multi-machine access  |
+| Crate                                           | Status    | Description                                                                                                                 |
+| ----------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [`marketfeed`](./crates/marketfeed)             | Active    | Stateless, lossless Rust client library and optional CLI for financial market APIs and exchange CSV exports                 |
+| [`marketfeed-cache`](./crates/marketfeed-cache) | Active    | SQLite-backed bitemporal historical archive, demand-driven caching, configurable throttling/quotas, and generic import APIs |
+| `marketfeed-series`                             | Specified | Composed time-series construction, adjustments, FX conversion, declarative data-quality workarounds, and pure validation    |
+| `marketfeed-cli`                                | Specified | Feature-gated `marketfeed` CLI binary exposing raw sources, cache management, series queries, and `validate` subcommands    |
+| `marketfeed-server`                             | Planned   | Feature-gated HTTP server exposing `marketfeed-cache` (and optionally `marketfeed-series`) for shared multi-machine access  |
 
 ## Architecture & Specifications
 
@@ -24,6 +24,8 @@ Multi-crate Rust workspace for querying, caching, archiving, composing, and vali
 - Workspace design decisions: [`decisions/`](./decisions/)
 - Core client crate specification: [`crates/marketfeed/SPEC.md`](./crates/marketfeed/SPEC.md)
 - Cache crate specification: [`crates/marketfeed-cache/SPEC.md`](./crates/marketfeed-cache/SPEC.md)
+- Series crate specification: [`crates/marketfeed-series/SPEC.md`](./crates/marketfeed-series/SPEC.md)
+- CLI crate specification: [`crates/marketfeed-cli/SPEC.md`](./crates/marketfeed-cli/SPEC.md)
 
 ## Quick Start (`marketfeed`)
 

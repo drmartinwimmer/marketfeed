@@ -8,7 +8,7 @@ Accepted
 
 `marketfeed` began as a single stateless crate providing typed Rust clients and CSV readers for financial market data sources. Expanding the project to cover demand-driven caching, quota throttling, complete historical fetch archives, composed time series, data-quality workarounds, and validation introduces stateful storage and domain-level modeling that conflict with the stateless, minimal-dependency guarantee of the core client crate.
 
-At the same time, these layers share exact numeric types, provider models, lint policies, MSRV constraints, and release automation, and will evolve together in lockstep.
+At the same time, these layers share provider models, exact archival numeric types, lint policies, MSRV constraints, and release automation, and will evolve together in lockstep.
 
 ## Decision
 
