@@ -45,6 +45,12 @@ jobs:
       - name: Run Purist AST linter
         run: purist
 
+      - name: Install api-manifest
+        run: cargo install api-manifest --locked
+
+      - name: Check API manifest
+        run: api-manifest check
+
       - name: Check TOML formatting (Taplo)
         run: taplo fmt --check
 
