@@ -17,6 +17,11 @@
       "release-type": "rust",
       "package-name": "marketfeed-series",
       "component": "marketfeed-series"
+    },
+    "crates/marketfeed-cli": {
+      "release-type": "rust",
+      "package-name": "marketfeed-cli",
+      "component": "marketfeed-cli"
     }
   },
   "plugins": [
@@ -27,7 +32,12 @@
     {
       "type": "linked-versions",
       "groupName": "marketfeed",
-      "components": ["marketfeed", "marketfeed-cache", "marketfeed-series"]
+      "components": [
+        "marketfeed",
+        "marketfeed-cache",
+        "marketfeed-series",
+        "marketfeed-cli"
+      ]
     }
   ]
 }

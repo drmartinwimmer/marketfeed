@@ -3,9 +3,10 @@ use crate::model::FreshnessStatus;
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
 use cron::Schedule;
+use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 /// Declarative freshness or retry schedule rule supporting duration TTLs or timezone-aware cron
@@ -490,6 +491,35 @@ pub struct CacheConfig {
 }
 
 impl CacheConfig {
+    /// Standard cache policy configuration file name (`"cache.json"`).
+    pub const FILE_NAME: &'static str = "cache.json";
+
+    /// Returns the default OS configuration file path (`<config_dir>/marketfeed/cache.json`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError::DefaultDirUnavailable`] if the user configuration directory cannot be
+    /// determined.
+    pub fn default_path() -> Result<PathBuf, CacheError> {
+        let dirs =
+            ProjectDirs::from("", "", "marketfeed").ok_or(CacheError::DefaultDirUnavailable)?;
+        Ok(dirs.config_dir().join(Self::FILE_NAME))
+    }
+
+    /// Loads and validates [`CacheConfig`] from the default OS configuration path
+    /// (`<config_dir>/marketfeed/cache.json`), returning [`Self::default()`] if the file does not
+    /// exist.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CacheError::DefaultDirUnavailable`] if the configuration directory cannot be
+    /// determined, or [`CacheError::Io`], [`CacheError::Json`], or [`CacheError::InvalidConfig`]
+    /// if an existing default file cannot be read, parsed, or validated.
+    pub fn from_default_path() -> Result<Self, CacheError> {
+        let path = Self::default_path()?;
+        Self::from_optional_path(&path)
+    }
+
     /// Loads and validates a [`CacheConfig`] from an explicit JSON file path.
     ///
     /// # Errors
@@ -503,6 +533,14 @@ impl CacheConfig {
         let config: Self = serde_json::from_str(&content)?;
         config.validate()?;
         Ok(config)
+    }
+
+    fn from_optional_path(path: &Path) -> Result<Self, CacheError> {
+        if path.is_file() {
+            Self::from_path(path)
+        } else {
+            Ok(Self::default())
+        }
     }
 
     /// Validates every nested schedule, throttle, and backoff policy.
@@ -604,6 +642,24 @@ mod tests {
         fs::write(&path, serde_json::to_string_pretty(&cfg)?)?;
         let loaded = CacheConfig::from_path(&path)?;
         assert_that!(&loaded, eq(&cfg));
+        Ok(())
+    }
+
+    #[googletest::test]
+    fn load_optional_config_defaults_when_missing_and_fails_when_malformed()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = TempDir::new()?;
+        let missing = dir.path().join(CacheConfig::FILE_NAME);
+        assert_that!(
+            &CacheConfig::from_optional_path(&missing)?,
+            eq(&CacheConfig::default())
+        );
+
+        fs::write(&missing, "{ invalid json")?;
+        assert_that!(
+            CacheConfig::from_optional_path(&missing),
+            err(pat!(CacheError::Json(_)))
+        );
         Ok(())
     }
 }

@@ -12,6 +12,7 @@ categories = ["finance", "data-structures"]
 
 [dependencies]
 chrono.workspace = true
+directories.workspace = true
 marketfeed.workspace = true
 marketfeed-cache.workspace = true
 rust_decimal.workspace = true

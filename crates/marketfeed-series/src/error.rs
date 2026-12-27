@@ -23,6 +23,10 @@ pub enum SeriesError {
         source: io::Error,
     },
 
+    /// Could not determine the default user configuration directory.
+    #[error("could not determine default user configuration directory for marketfeed series")]
+    DefaultDirUnavailable,
+
     /// JSON deserialization failure when parsing a declarative configuration file.
     #[error("failed to parse series config '{path}' as JSON: {source}")]
     Json {

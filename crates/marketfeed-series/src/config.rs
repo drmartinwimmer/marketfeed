@@ -1,5 +1,6 @@
 use crate::error::SeriesError;
 use chrono::{Days, Months, NaiveDate};
+use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -428,6 +429,33 @@ impl SeriesConfig {
     pub const FILE_NAME: &'static str = "series.json";
     /// Standard fragment subdirectory name inside a configuration directory (`"series"`).
     pub const FRAGMENTS_DIR: &'static str = "series";
+
+    /// Returns the default OS configuration directory (`<config_dir>/marketfeed`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SeriesError::DefaultDirUnavailable`] if the user configuration directory cannot
+    /// be determined.
+    pub fn default_config_dir() -> Result<PathBuf, SeriesError> {
+        let dirs =
+            ProjectDirs::from("", "", "marketfeed").ok_or(SeriesError::DefaultDirUnavailable)?;
+        Ok(dirs.config_dir().to_path_buf())
+    }
+
+    /// Loads and merges declarative series configuration from the default OS configuration
+    /// directory (`<config_dir>/marketfeed/series.json` and
+    /// `<config_dir>/marketfeed/series/*.json`), returning an empty [`SeriesConfig`] if neither
+    /// exists.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SeriesError::DefaultDirUnavailable`] if the user configuration directory cannot
+    /// be determined, or [`SeriesError::Io`] / [`SeriesError::Json`] if an existing file cannot be
+    /// read or parsed.
+    pub fn from_default_path() -> Result<Self, SeriesError> {
+        let config_dir = Self::default_config_dir()?;
+        Self::from_config_dir(&config_dir)
+    }
 
     /// Loads a [`SeriesConfig`] from a single JSON file path.
     ///

@@ -10,7 +10,7 @@ use crate::model::{
     RefreshMode, SpanNormalizer, TimeSpan, TimestampRange, UpdateReport, UpdateStatus,
 };
 use crate::throttle::ThrottleGate;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use marketfeed::coinmarketcap::{
     CoinmarketcapAssetQuote, CoinmarketcapClient, CoinmarketcapError, CoinmarketcapQuotesRequest,
     CoinmarketcapQuotesResponse,
@@ -304,6 +304,36 @@ impl CoinmarketcapStore {
              ORDER BY o.obs_timestamp ASC, o.asset_id ASC, o.observation_id ASC",
         )?;
         SqliteDb::collect_observation_versions(&mut stmt, params![fetch_id])
+    }
+
+    pub(crate) fn observation_history(
+        db: &SqliteDb,
+        symbol: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<CoinmarketcapAssetQuote>>, CacheError> {
+        if symbol.trim().is_empty() {
+            return Err(CacheError::InvalidInput {
+                message: "CoinMarketCap symbol must not be empty".to_string(),
+            });
+        }
+        let Some(day_start) = date.and_hms_opt(0, 0, 0) else {
+            return Ok(Vec::new());
+        };
+        let start = TimestampCodec::format_utc(Utc.from_utc_datetime(&day_start));
+        let end = date
+            .succ_opt()
+            .and_then(|next| next.and_hms_opt(0, 0, 0))
+            .map(|dt| TimestampCodec::format_utc(Utc.from_utc_datetime(&dt)));
+
+        let mut stmt = db.conn().prepare(
+            "SELECT observation_id, first_fetched_at, last_confirmed_at, origin, payload_json
+             FROM coinmarketcap_observations
+             WHERE symbol = ?1
+               AND obs_timestamp >= ?2
+               AND (?3 IS NULL OR obs_timestamp < ?3)
+             ORDER BY obs_timestamp ASC, first_fetched_at ASC, observation_id ASC",
+        )?;
+        SqliteDb::collect_observation_versions(&mut stmt, params![symbol, &start, &end])
     }
 
     fn record_batch(

@@ -10,7 +10,7 @@ use crate::model::{
     ProviderKind, RecordOrigin, RefreshMode, SpanNormalizer, TimeSpan, UpdateReport, UpdateStatus,
 };
 use crate::throttle::ThrottleGate;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use marketfeed::oxr::{
     OxrAlternativeMode, OxrClient, OxrError, OxrHistoricalRequest, OxrLatestRequest, OxrRates,
 };
@@ -401,6 +401,24 @@ impl OxrStore {
              ORDER BY o.obs_timestamp ASC, o.observation_id ASC",
         )?;
         SqliteDb::collect_observation_versions(&mut stmt, params![fetch_id])
+    }
+
+    pub(crate) fn observation_history(
+        db: &SqliteDb,
+        base: &str,
+        date: NaiveDate,
+    ) -> Result<Vec<ObservationVersion<OxrRates>>, CacheError> {
+        Self::check_base_currency_non_empty(base)?;
+        let mut stmt = db.conn().prepare(
+            "SELECT observation_id, first_fetched_at, last_confirmed_at, origin, payload_json
+             FROM oxr_observations
+             WHERE base = ?1 AND obs_date = ?2
+             ORDER BY obs_timestamp ASC, first_fetched_at ASC, observation_id ASC",
+        )?;
+        SqliteDb::collect_observation_versions(
+            &mut stmt,
+            params![base, TimestampCodec::format_date(date)],
+        )
     }
 
     fn record_batch(

@@ -19,18 +19,19 @@ Eagerly loading all four resources on startup breaks offline commands (e.g., `xe
 
 Follow explicit-flag-over-XDG-default path resolution with strict lazy initialization and no implicit environment-variable coupling:
 
-- **Standard OS defaults via `directories::ProjectDirs("", "", "marketfeed")`**:
-  - Secrets: `<config_dir>/marketfeed/secrets.json` (reusing `MarketfeedSecrets::from_default_path` / `from_path`).
-  - Cache policy config: `<config_dir>/marketfeed/cache.json`.
-  - Declarative series config: `<config_dir>/marketfeed/series.json` merged with `<config_dir>/marketfeed/series/*.json` (if present).
-  - SQLite archive: `<data_dir>/marketfeed/cache.sqlite` (separating machine-managed operational state in `data_dir` from human/agent-authored JSON config in `config_dir`).
+- **Library-owned OS defaults via `directories::ProjectDirs("", "", "marketfeed")`**:
+  - Each library crate owns its default path resolution so `marketfeed-cli`, future `marketfeed-server`, and Rust callers share identical conventions without duplicating XDG logic in the CLI:
+    - Secrets (`marketfeed`): `MarketfeedSecrets::from_default_path()` → `<config_dir>/marketfeed/secrets.json`.
+    - Cache policy config (`marketfeed-cache`): `CacheConfig::from_default_path()` → `<config_dir>/marketfeed/cache.json`.
+    - SQLite archive (`marketfeed-cache`): `SqliteCache::open_default(...)` → `<data_dir>/marketfeed/cache.sqlite` (separating machine-managed operational state in `data_dir` from human/agent-authored JSON config in `config_dir`).
+    - Declarative series config (`marketfeed-series`): `SeriesConfig::from_default_path()` → `<config_dir>/marketfeed/series.json` merged with `<config_dir>/marketfeed/series/*.json` (if present).
 - **Explicit CLI flag overrides**:
-  - `--secrets-file`, `--cache-config`, `--cache-db`, and `--series-config` override their respective defaults deterministically.
+  - `--secrets-file`, `--cache-config`, `--cache-db`, and `--series-config` override their respective library defaults deterministically; the CLI never computes OS directories itself.
   - Any explicitly supplied path that is missing, unreadable, or malformed fails fast with a typed error.
   - Absent default `secrets.json` or `cache.json` falls back to empty/default structs (`MarketfeedSecrets::default()`, `CacheConfig::default()`), whereas any _existing_ unreadable or malformed default file fails fast.
 - **Strict lazy loading per subcommand**:
-  - Offline CSV commands (`xetra parse`, `investing parse`) touch no secrets, no SQLite, and no config files.
-  - Online raw commands (`marketstack`, `coinmarketcap`, `oxr`) load only `secrets.json`.
+  - Offline CSV commands (`parse xetra`, `parse investing`) touch no secrets, no SQLite, and no config files.
+  - Online live commands (`live marketstack`, `live coinmarketcap`, `live oxr`) load only `secrets.json`.
   - `cache query` and `cache audit` open SQLite and `cache.json` without reading `secrets.json`; `cache update` loads `secrets.json` only after parsing and only for the invoked provider.
   - `series list` reads only series config without opening SQLite or `secrets.json`.
   - `series query`, `series price`, and `validate` open SQLite + `cache.json` + series config strictly read-only without reading `secrets.json`.
