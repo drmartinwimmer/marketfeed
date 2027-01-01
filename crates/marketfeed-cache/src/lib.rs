@@ -10,10 +10,12 @@ mod error;
 mod marketstack;
 mod model;
 mod oxr;
+pub mod protocol;
 mod schema;
 mod throttle;
+mod traits;
 
-pub use cache::{MarketfeedCache, SqliteCache};
+pub use cache::SqliteCache;
 pub use coinmarketcap::CoinmarketcapUpstream;
 pub use config::{
     BackoffStrategy, CacheConfig, CoinmarketcapCacheConfig, MarketstackCacheConfig, OxrCacheConfig,
@@ -28,7 +30,9 @@ pub use model::{
     UpdateReport, UpdateStatus,
 };
 pub use oxr::OxrUpstream;
+pub use protocol::{BatchCacheRequest, BatchCacheResponse};
 pub use schema::SchemaMigrator;
+pub use traits::{MarketfeedCache, MarketfeedCacheAudit, MarketfeedCacheImport, PrefetchedCache};
 
 #[cfg(test)]
 mod tests {
