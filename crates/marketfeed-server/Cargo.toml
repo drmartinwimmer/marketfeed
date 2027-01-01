@@ -1,0 +1,45 @@
+[package]
+name = "marketfeed-server"
+version = "0.2.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Cache-only HTTP server owning SQLite as the multi-machine concurrency boundary for marketfeed"
+readme = "README.md"
+keywords = ["finance", "market-data", "cache", "server", "http"]
+categories = ["caching", "finance", "network-programming"]
+
+[lib]
+name = "marketfeed_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "marketfeed-server"
+path = "src/main.rs"
+
+[dependencies]
+api-manifest.workspace = true
+axum.workspace = true
+chrono.workspace = true
+clap.workspace = true
+directories.workspace = true
+marketfeed.workspace = true
+marketfeed-cache.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+googletest.workspace = true
+marketfeed-client.workspace = true
+marketfeed-series.workspace = true
+rust_decimal.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
