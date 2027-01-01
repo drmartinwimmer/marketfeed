@@ -16,7 +16,7 @@ Multi-crate Rust workspace for querying, caching, archiving, composing, and vali
 | [`marketfeed-cache`](./crates/marketfeed-cache)   | Active  | SQLite-backed bitemporal historical archive, demand-driven caching, configurable throttling/quotas, and generic import APIs                   |
 | [`marketfeed-series`](./crates/marketfeed-series) | Active  | Composed time-series construction, adjustments, FX conversion, declarative data-quality workarounds, and pure validation                      |
 | [`marketfeed-cli`](./crates/marketfeed-cli)       | Active  | Command-line tool (`marketfeed`) for the `marketfeed*` crates: live queries, CSV parsing, cache management, series queries, and validation    |
-| `marketfeed-client`                               | Planned | Synchronous HTTP client (`RemoteCache`) implementing `marketfeed-cache` traits for CLI and downstream Rust apps targeting `marketfeed-server` |
+| [`marketfeed-client`](./crates/marketfeed-client) | Active  | Synchronous HTTP client (`RemoteCache`) implementing `marketfeed-cache` traits for CLI and downstream Rust apps targeting `marketfeed-server` |
 | `marketfeed-server`                               | Planned | Cache-only HTTP server owning SQLite as the multi-machine concurrency boundary (read-only queries, authenticated writes and cache updates)    |
 
 ## Architecture & Specifications
@@ -25,6 +25,7 @@ Multi-crate Rust workspace for querying, caching, archiving, composing, and vali
 - Workspace design decisions: [`decisions/`](./decisions/)
 - Core client crate specification: [`crates/marketfeed/SPEC.md`](./crates/marketfeed/SPEC.md)
 - Cache crate specification: [`crates/marketfeed-cache/SPEC.md`](./crates/marketfeed-cache/SPEC.md)
+- Client crate specification: [`crates/marketfeed-client/SPEC.md`](./crates/marketfeed-client/SPEC.md)
 - Series crate specification: [`crates/marketfeed-series/SPEC.md`](./crates/marketfeed-series/SPEC.md)
 - CLI crate specification: [`crates/marketfeed-cli/SPEC.md`](./crates/marketfeed-cli/SPEC.md)
 
