@@ -11,7 +11,7 @@
 - **Quota-Safe, Provider-Aware Updates**: Track coverage spans (including negative coverage for non-trading days or empty responses), batch multi-symbol updates, exploit full-page and full-sheet upstream responses through `marketfeed`'s transparent pagination abstractions, and enforce persistent multi-window rate limits, quota budgets, quota reserves, duration/cron schedules, and failure backoff without blocking sleeps.
 - **Lossless, Linear-Scan-Friendly Query Results**: Return chronologically ordered records with per-record provenance alongside canonical, non-overlapping coverage and uncovered gap spans so higher layers (such as `marketfeed-series`) can project onto fixed-step timelines in a single linear scan without forcing lossy bucketing into the cache layer.
 - **Generic Historical Import**: Provide idempotent, provider-typed ingestion APIs for loading pre-existing historical datasets and offline CSV exports with explicit timestamps and provenance, without burning upstream API quotas or coupling to external storage formats.
-- **Multi-Machine Server Seam**: Expose wire-serializable models and a backend-agnostic read trait so local SQLite usage and a future shared HTTP `marketfeed-server` remain interchangeable to callers.
+- **Multi-Machine Client/Server Seam**: Expose wire-serializable models and backend-agnostic cache traits (covering single-key and batched reads, audit queries, and idempotent imports) so local SQLite usage and `marketfeed-client` targeting `marketfeed-server` remain interchangeable to callers.
 
 ## 2. Non-Goals & Architectural Boundaries
 
@@ -21,7 +21,7 @@
 - **No Blocking Sleeps for Throttling**: Throttle and backoff checks never sleep inside library calls; they surface `retry_after` timestamps immediately so callers (CLI, scheduler, or async server) decide how to wait or skip.
 - **No Time-Series Normalization or Domain Transforms**: Cross-provider merging, symbol aliasing, fixed-step calendar bucketing, currency conversion, split/dividend adjustments, and data-quality workarounds belong in `marketfeed-series`.
 - **No Data-Quality Validation Diagnostics**: Detecting outliers, missing trading days, or cross-provider discrepancies belongs in `marketfeed-series`.
-- **No Network Server or Distributed Database Engine**: `marketfeed-cache` owns local embedded SQLite persistence and provider update orchestration; multi-machine HTTP serving and remote request coalescing belong in `marketfeed-server`.
+- **No Network Server, HTTP Client Transport, or Distributed Database Engine**: `marketfeed-cache` owns local embedded SQLite persistence, provider update orchestration, backend-agnostic cache traits, and pure `serde` wire DTOs; HTTP client transport belongs in `marketfeed-client`, and multi-machine HTTP serving belongs in `marketfeed-server`.
 - **No Portfolio or User-State Concepts**: The crate remains strictly consumer-agnostic and models only objective market and FX provider records.
 - **No Mandatory Async Runtime**: Public APIs remain synchronous and free of process-global state, while keeping storage/network I/O isolated at explicit boundaries for async wrappers.
 
@@ -63,7 +63,7 @@ All changes to `marketfeed-cache` must preserve the following invariants (in add
 7. **Non-Blocking Persistent Quota & Backoff**: Rate limits, multi-window quota budgets, and consecutive failure backoff states persist in SQLite across process invocations without blocking sleeps; imported records never consume upstream API quotas.
 8. **Idempotent Imports**: Re-importing identical `(natural_key, recorded_at, payload)` observations does not create duplicate observation versions or corrupt existing bitemporal history.
 9. **Safe Forward-Only Schema Evolution**: Opening a database with a `PRAGMA user_version` newer than supported by the library fails fast with a typed error; migrating sequentially across all schema versions produces a schema identical to fresh initialization.
-10. **Wire-Ready & Backend-Agnostic Read Seam**: All public query outputs, update reports, and policy/error metadata are cleanly serializable, and consumer-facing read operations are exposed behind a concise backend-agnostic trait free of process-global state.
+10. **Wire-Ready & Backend-Agnostic Cache Seam**: All public query outputs, audit/import/update reports, shared wire request/response DTOs, and policy/error metadata are cleanly serializable (`serde`) with zero HTTP transport dependencies, and consumer-facing cache operations (single-key/batched reads, audit queries, and idempotent imports) are exposed behind concise backend-agnostic traits free of process-global state.
 
 ## 6. Design Decisions
 

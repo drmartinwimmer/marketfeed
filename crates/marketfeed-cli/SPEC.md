@@ -18,7 +18,7 @@
 `marketfeed-cli` intentionally excludes library logic, interactive UIs, and long-running services:
 
 - **No Domain, Storage, or Path-Evaluation Logic**: Parsing rules, default OS directory conventions, throttling calculations, time-series projection, adjustment math, FX conversion, and validation checks live exclusively in the library crates.
-- **No Interactive TUI or Daemon Mode**: Terminal user interfaces belong in downstream applications, and multi-machine HTTP serving belongs in `marketfeed-server`.
+- **No Interactive TUI or Daemon Mode**: Terminal user interfaces belong in downstream applications, and multi-machine HTTP serving belongs in `marketfeed-server` (with planned remote CLI connectivity via `marketfeed-client`, allowing `cache`, `series`, and `validate` commands to target a shared server while still evaluating local `--series-config` files; see [Workspace Decision 0005](../../decisions/0005-shared-cache-server-and-client-architecture.md)).
 - **No Implicit Network Fetching on Read Commands**: Querying cached records, composed series, or validation diagnostics never triggers upstream HTTP requests; updates happen strictly via explicit `cache update` or `series update` subcommands.
 - **No Automatic Config Mutation**: `validate` never edits declarative series or workaround files automatically; operators or external agent workflows review diagnostics and update JSON files explicitly.
 - **No Blocking Throttle Sleeps by Default**: When `marketfeed-cache` reports `QuotaExceeded` or `BackoffActive`, `cache update` and `series update` surface the structured `UpdateReport` (including `retry_after` and `remaining_gaps`) immediately rather than sleeping indefinitely inside the CLI.

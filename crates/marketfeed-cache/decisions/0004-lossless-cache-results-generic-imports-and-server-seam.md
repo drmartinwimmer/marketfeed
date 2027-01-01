@@ -24,13 +24,13 @@ Design the public API of `marketfeed-cache` around three clean boundaries:
 - **Generic, idempotent, provider-typed import APIs**:
   - Expose ingestion methods accepting `marketfeed` provider types (`MarketstackEodEntry`, `CoinmarketcapAssetQuote`, `OxrRates`, `XetraEntry`, `InvestingEntry`) with an explicit caller-supplied `recorded_at` timestamp, optional provenance label, and (for keyless CSV formats) an opaque `source_key`.
   - Tag imports with `origin = Import`, never charge them against API throttling quotas, and make re-importing identical `(natural_key, recorded_at, payload)` records idempotent.
-- **Wire-ready types & concise read trait**:
-  - Derive `Serialize` and `Deserialize` on all public result envelopes, update reports, strongly typed fetch request metadata, and configuration types.
-  - Expose the five read-only provider query methods behind a concise `MarketfeedCache` trait so `marketfeed-series` and `marketfeed-cli` can depend on local `SqliteCache` or a future HTTP client targeting `marketfeed-server` without trait-object indirection or coupling to SQLite internals.
+- **Wire-ready types & backend-agnostic cache traits**:
+  - Derive `Serialize` and `Deserialize` on all public result envelopes, audit/import/update reports, shared wire request/response DTOs, strongly typed fetch request metadata, and configuration types—adding zero HTTP transport dependencies to `marketfeed-cache` while letting `marketfeed-client` and `marketfeed-server` share wire contracts at compile time without coupling the server to the client.
+  - Expose provider read operations (single-key and batched reads to avoid N+1 network round-trips during multi-symbol validation), audit queries, and idempotent imports behind concise backend-agnostic traits so `marketfeed-series`, `marketfeed-cli`, and downstream Rust binaries can swap local `SqliteCache` with `marketfeed-client`'s `RemoteCache` targeting `marketfeed-server` without trait-object indirection (see [Workspace Decision 0005](../../../decisions/0005-shared-cache-server-and-client-architecture.md)).
 
 ## Consequences
 
 - **Positive**: `marketfeed-cache` remains 100% lossless and provider-faithful while making fixed-step timeline projection in `marketfeed-series` simple and linear-time.
 - **Positive**: External migration tools can populate `marketfeed-cache` cleanly using public provider types with zero coupling to external schemas.
-- **Positive**: Multi-machine shared caching via `marketfeed-server` slots cleanly behind wire-serializable models and the concise read trait without complicating local embedded SQLite usage.
+- **Positive**: Multi-machine shared caching via `marketfeed-client` and `marketfeed-server` slots cleanly behind wire-serializable models and backend-agnostic cache traits without complicating local embedded SQLite usage or pulling HTTP client dependencies into `marketfeed-cache`.
 - **Trade-off**: Callers inspect `CacheResult<T>` rather than a bare `Vec<T>`, and live updates happen via explicit update calls rather than implicitly inside reads.
