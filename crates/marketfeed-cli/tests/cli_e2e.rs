@@ -281,3 +281,224 @@ fn run_cache_import_audit_history_series_query_and_validate_end_to_end()
     assert_that!(val_ok.status.code(), some(eq(0)));
     Ok(())
 }
+
+#[cfg(all(feature = "cache", feature = "series", feature = "remote"))]
+#[googletest::test]
+fn run_remote_server_import_query_audit_series_and_validate_end_to_end()
+-> Result<(), Box<dyn std::error::Error>> {
+    use marketfeed_cache::{CacheConfig, SqliteCache};
+    use marketfeed_server::{CacheServer, ServerConfig};
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+    use std::sync::mpsc;
+    use std::thread;
+    use tokio::runtime::Builder;
+    use tokio::sync::oneshot;
+
+    let bin = env!("CARGO_BIN_EXE_marketfeed");
+    let temp = TempDir::new()?;
+    let token_path = temp.path().join("write-token.txt");
+    let series_path = temp.path().join("series.json");
+    let xetra_path = temp.path().join("ENR.csv");
+    fs::write(&token_path, "cli-write-secret\n")?;
+    fs::write(
+        &xetra_path,
+        concat!(
+            "Xetra;DE000ENER6Y0;\"\";\"\";\"\";\"\";\"\"\n",
+            "Date;Open;Close;High;Low;Volume;Volume units\n",
+            "04/01/25;100.00;100.00;101.00;99.00;\"1,000\";\"10\"\n",
+            "04/02/25;20.00;20.00;21.00;19.00;\"1,000\";\"50\"\n",
+        ),
+    )?;
+    fs::write(
+        &series_path,
+        r#"{
+            "symbols": [
+                { "symbol": "EUR", "base": "EUR" },
+                {
+                    "symbol": "ENR",
+                    "base": "EUR",
+                    "day": {
+                        "sources": [
+                            { "source": { "kind": "xetra", "params": { "source_key": "enr" } } }
+                        ],
+                        "validator": { "max_daily_change_ratio": 0.5 }
+                    }
+                }
+            ]
+        }"#,
+    )?;
+
+    let cache = SqliteCache::open_in_memory(CacheConfig::default())?;
+    let cfg = ServerConfig::new(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0))
+        .with_write_token("cli-write-secret")?;
+    let server = CacheServer::new(cache, cfg)?;
+    let (addr_tx, addr_rx) = mpsc::channel();
+    let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
+    let join = thread::spawn(move || {
+        let Ok(rt) = Builder::new_multi_thread().enable_all().build() else {
+            return;
+        };
+        rt.block_on(async move {
+            let Ok(bound) = server.bind().await else {
+                return;
+            };
+            if addr_tx.send(bound.local_addr()).is_err() {
+                return;
+            }
+            if let Err(_serve_err) = bound
+                .serve_until(async move {
+                    if shutdown_rx.await.is_err() {
+                        // Teardown triggered.
+                    }
+                })
+                .await
+            {
+                // Listener stopped.
+            }
+        });
+    });
+    let server_url = format!("http://{}", addr_rx.recv()?);
+
+    // 1. Conflicting --server and --cache-db fails fast.
+    let conflict = Command::new(bin)
+        .args([
+            "--server",
+            &server_url,
+            "--cache-db",
+            &temp.path().join("local.sqlite").to_string_lossy(),
+            "cache",
+            "query",
+            "xetra",
+            "--source-key",
+            "enr",
+        ])
+        .output()?;
+    assert_that!(conflict.status.code(), some(eq(1)));
+
+    // 2. Remote import without write token (and with empty XDG_CONFIG_HOME) is rejected (401 -> exit code 1).
+    let empty_xdg = temp.path().join("empty-xdg");
+    fs::create_dir_all(&empty_xdg)?;
+    let unauth_imp = Command::new(bin)
+        .env("XDG_CONFIG_HOME", &empty_xdg)
+        .args([
+            "--server",
+            &server_url,
+            "cache",
+            "import",
+            "xetra",
+            "--source-key",
+            "enr",
+            "--file",
+            &xetra_path.to_string_lossy(),
+            "--recorded-at",
+            "2025-04-03T12:00:00Z",
+        ])
+        .output()?;
+    assert_that!(unauth_imp.status.code(), some(eq(1)));
+
+    // 2b. Remote import authorizes automatically via default secrets.json (`server_write_token`).
+    let xdg_with_secrets = temp.path().join("xdg-secrets");
+    let mf_secrets_dir = xdg_with_secrets.join("marketfeed");
+    fs::create_dir_all(&mf_secrets_dir)?;
+    fs::write(
+        mf_secrets_dir.join("secrets.json"),
+        r#"{"server_write_token": "cli-write-secret"}"#,
+    )?;
+    let default_secret_imp = Command::new(bin)
+        .env("XDG_CONFIG_HOME", &xdg_with_secrets)
+        .args([
+            "--server",
+            &server_url,
+            "cache",
+            "import",
+            "xetra",
+            "--source-key",
+            "enr",
+            "--file",
+            &xetra_path.to_string_lossy(),
+            "--recorded-at",
+            "2025-04-03T12:00:00Z",
+        ])
+        .output()?;
+    assert_that!(default_secret_imp.status.success(), eq(true));
+
+    // 3. Remote import with explicit --write-token-file also succeeds (idempotent deduplication).
+    let auth_imp = Command::new(bin)
+        .env("XDG_CONFIG_HOME", &empty_xdg)
+        .args([
+            "--server",
+            &server_url,
+            "--write-token-file",
+            &token_path.to_string_lossy(),
+            "cache",
+            "import",
+            "xetra",
+            "--source-key",
+            "enr",
+            "--file",
+            &xetra_path.to_string_lossy(),
+            "--recorded-at",
+            "2025-04-03T12:00:00Z",
+        ])
+        .output()?;
+    assert_that!(auth_imp.status.success(), eq(true));
+    let imp_json: serde_json::Value = serde_json::from_slice(&auth_imp.stdout)?;
+    assert_that!(
+        imp_json
+            .get("deduplicated_records")
+            .and_then(serde_json::Value::as_u64),
+        some(eq(2))
+    );
+
+    // 4. Remote read-only query, audit, series price, and validate work without write token.
+    let query = Command::new(bin)
+        .args([
+            "--server",
+            &server_url,
+            "cache",
+            "query",
+            "xetra",
+            "--source-key",
+            "enr",
+        ])
+        .output()?;
+    assert_that!(query.status.success(), eq(true));
+    let query_json: serde_json::Value = serde_json::from_slice(&query.stdout)?;
+    assert_that!(
+        query_json
+            .get("records")
+            .and_then(serde_json::Value::as_array)
+            .map(Vec::len),
+        some(eq(2))
+    );
+
+    let audit = Command::new(bin)
+        .args(["--server", &server_url, "cache", "audit", "fetches"])
+        .output()?;
+    assert_that!(audit.status.success(), eq(true));
+    let audit_json: serde_json::Value = serde_json::from_slice(&audit.stdout)?;
+    assert_that!(audit_json.as_array().map(Vec::len), some(eq(2)));
+
+    let val = Command::new(bin)
+        .args([
+            "--server",
+            &server_url,
+            "--series-config",
+            &series_path.to_string_lossy(),
+            "validate",
+            "--now",
+            "2025-04-03T12:00:00Z",
+            "--fail-on",
+            "warning",
+        ])
+        .output()?;
+    assert_that!(val.status.code(), some(eq(3)));
+
+    if shutdown_tx.send(()).is_err() {
+        // Already exited.
+    }
+    if join.join().is_err() {
+        // Ignore teardown join failure.
+    }
+    Ok(())
+}

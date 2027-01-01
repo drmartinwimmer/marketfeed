@@ -1,7 +1,8 @@
 use crate::command::ResourceOverrides;
 use crate::command::validate::{ValidateArgs, ValidateFailOn};
 use crate::error::{CliError, CliOutcome, CliOutput};
-use crate::handlers::{load_series_config, open_cache};
+use crate::handlers::backend::{BackendAccess, CacheBackend};
+use crate::handlers::load_series_config;
 use crate::output::encode_json;
 use chrono::Utc;
 use marketfeed_series::{DiagnosticSeverity, SeriesEngine};
@@ -12,7 +13,7 @@ pub(crate) fn run(
     compact: bool,
 ) -> Result<CliOutput, CliError> {
     let config = load_series_config(overrides)?;
-    let cache = open_cache(overrides)?;
+    let cache = CacheBackend::open(overrides, BackendAccess::ReadOnly)?;
     let engine = SeriesEngine::new(cache, config)?;
     let symbol_filter = if args.symbols.is_empty() {
         None

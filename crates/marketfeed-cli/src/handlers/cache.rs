@@ -4,17 +4,18 @@ use crate::command::cache::{
     CacheQueryCommand, CacheUpdateCommand,
 };
 use crate::error::CliError;
-use crate::handlers::{load_secrets, open_cache, optional_date_range, read_file_to_string};
+use crate::handlers::backend::{BackendAccess, CacheBackend};
+use crate::handlers::{optional_date_range, read_file_to_string};
 use crate::output::encode_json;
 use chrono::{DateTime, Utc};
-use marketfeed::coinmarketcap::{CoinmarketcapAssetQuote, CoinmarketcapClient, CoinmarketcapError};
+use marketfeed::coinmarketcap::CoinmarketcapAssetQuote;
 use marketfeed::investing::InvestingCsvReader;
-use marketfeed::marketstack::{MarketstackClient, MarketstackEodEntry, MarketstackError};
-use marketfeed::oxr::{OxrClient, OxrError, OxrRates};
+use marketfeed::marketstack::MarketstackEodEntry;
+use marketfeed::oxr::OxrRates;
 use marketfeed::xetra::XetraCsvReader;
 use marketfeed_cache::{
-    DateRange, ImportMetadata, MarketfeedCache, OxrEndpointKind, ProviderKind, RefreshMode,
-    TimestampRange,
+    DateRange, ImportMetadata, MarketfeedCache, MarketfeedCacheAudit, MarketfeedCacheImport,
+    OxrEndpointKind, ProviderKind, RefreshMode, TimestampRange,
 };
 use std::path::Path;
 
@@ -44,19 +45,10 @@ fn run_update(
     overrides: &ResourceOverrides,
     compact: bool,
 ) -> Result<String, CliError> {
-    let now = Utc::now();
-    let secrets = load_secrets(overrides)?;
-    let mut cache = open_cache(overrides)?;
-
+    let mut backend = CacheBackend::open(overrides, BackendAccess::ReadWrite)?;
     let report = match target {
         CacheUpdateCommand::MarketstackRecent { symbols, force } => {
-            let key = secrets
-                .marketstack_access_key
-                .as_deref()
-                .filter(|k| !k.trim().is_empty())
-                .ok_or(MarketstackError::MissingAccessKey)?;
-            let client = MarketstackClient::new(key)?;
-            cache.update_marketstack_recent(&client, &symbols, refresh_mode(force), now)?
+            backend.update_marketstack_recent(&symbols, refresh_mode(force))?
         }
         CacheUpdateCommand::MarketstackHistory {
             symbol,
@@ -65,35 +57,15 @@ fn run_update(
             force,
         } => {
             let range = optional_date_range(from, to)?;
-            let key = secrets
-                .marketstack_access_key
-                .as_deref()
-                .filter(|k| !k.trim().is_empty())
-                .ok_or(MarketstackError::MissingAccessKey)?;
-            let client = MarketstackClient::new(key)?;
-            cache.update_marketstack_history(&client, &symbol, range, refresh_mode(force), now)?
+            backend.update_marketstack_history(&symbol, range, refresh_mode(force))?
         }
         CacheUpdateCommand::Coinmarketcap {
             symbols,
             convert,
             force,
-        } => {
-            let key = secrets
-                .coinmarketcap_api_key
-                .as_deref()
-                .filter(|k| !k.trim().is_empty())
-                .ok_or(CoinmarketcapError::MissingApiKey)?;
-            let client = CoinmarketcapClient::new(key)?;
-            cache.update_coinmarketcap(&client, &symbols, &convert, refresh_mode(force), now)?
-        }
+        } => backend.update_coinmarketcap(&symbols, &convert, refresh_mode(force))?,
         CacheUpdateCommand::OxrLatest { base, force } => {
-            let app_id = secrets
-                .oxr_app_id
-                .as_deref()
-                .filter(|k| !k.trim().is_empty())
-                .ok_or(OxrError::MissingAppId)?;
-            let client = OxrClient::new(app_id)?;
-            cache.update_oxr_latest(&client, &base, refresh_mode(force), now)?
+            backend.update_oxr_latest(&base, refresh_mode(force))?
         }
         CacheUpdateCommand::OxrHistorical {
             from,
@@ -102,13 +74,7 @@ fn run_update(
             force,
         } => {
             let range = DateRange::new(from, to)?;
-            let app_id = secrets
-                .oxr_app_id
-                .as_deref()
-                .filter(|k| !k.trim().is_empty())
-                .ok_or(OxrError::MissingAppId)?;
-            let client = OxrClient::new(app_id)?;
-            cache.update_oxr_historical(&client, &base, range, refresh_mode(force), now)?
+            backend.update_oxr_historical(&base, range, refresh_mode(force))?
         }
     };
 
@@ -120,7 +86,7 @@ fn run_query(
     overrides: &ResourceOverrides,
     compact: bool,
 ) -> Result<String, CliError> {
-    let cache = open_cache(overrides)?;
+    let cache = CacheBackend::open(overrides, BackendAccess::ReadOnly)?;
     match target {
         CacheQueryCommand::Marketstack {
             symbol,
@@ -193,7 +159,7 @@ fn run_import(
     overrides: &ResourceOverrides,
     compact: bool,
 ) -> Result<String, CliError> {
-    let mut cache = open_cache(overrides)?;
+    let mut cache = CacheBackend::open(overrides, BackendAccess::ReadWrite)?;
     let report = match target {
         CacheImportCommand::Xetra {
             source_key,
@@ -258,7 +224,7 @@ fn run_audit(
     overrides: &ResourceOverrides,
     compact: bool,
 ) -> Result<String, CliError> {
-    let cache = open_cache(overrides)?;
+    let cache = CacheBackend::open(overrides, BackendAccess::ReadOnly)?;
     match target {
         CacheAuditCommand::Fetches { provider, limit } => {
             let records = cache.list_fetches(provider.map(ProviderKind::from), limit)?;

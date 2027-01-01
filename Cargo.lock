@@ -1041,13 +1041,16 @@ dependencies = [
  "googletest",
  "marketfeed",
  "marketfeed-cache",
+ "marketfeed-client",
  "marketfeed-series",
+ "marketfeed-server",
  "mockito",
  "rust_decimal",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]

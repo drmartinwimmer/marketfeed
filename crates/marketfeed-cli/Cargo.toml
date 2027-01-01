@@ -15,8 +15,9 @@ name = "marketfeed"
 path = "src/main.rs"
 
 [features]
-default = ["cache", "series"]
+default = ["cache", "series", "remote"]
 cache = ["dep:marketfeed-cache"]
+remote = ["cache", "dep:marketfeed-client"]
 series = ["cache", "dep:marketfeed-series"]
 
 [dependencies]
@@ -24,6 +25,7 @@ chrono.workspace = true
 clap.workspace = true
 marketfeed.workspace = true
 marketfeed-cache = { workspace = true, optional = true }
+marketfeed-client = { workspace = true, optional = true }
 marketfeed-series = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
@@ -31,9 +33,11 @@ thiserror.workspace = true
 
 [dev-dependencies]
 googletest.workspace = true
+marketfeed-server.workspace = true
 mockito.workspace = true
 rust_decimal.workspace = true
 tempfile.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

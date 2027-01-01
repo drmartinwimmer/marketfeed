@@ -18,7 +18,7 @@
 `marketfeed-cli` intentionally excludes library logic, interactive UIs, and long-running services:
 
 - **No Domain, Storage, or Path-Evaluation Logic**: Parsing rules, default OS directory conventions, throttling calculations, time-series projection, adjustment math, FX conversion, and validation checks live exclusively in the library crates.
-- **No Interactive TUI or Daemon Mode**: Terminal user interfaces belong in downstream applications, and multi-machine HTTP serving belongs in `marketfeed-server` (with planned remote CLI connectivity via `marketfeed-client`, allowing `cache`, `series`, and `validate` commands to target a shared server while still evaluating local `--series-config` files; see [Workspace Decision 0005](../../decisions/0005-shared-cache-server-and-client-architecture.md)).
+- **No Interactive TUI or Daemon Mode**: Terminal user interfaces belong in downstream applications, and multi-machine HTTP serving belongs in `marketfeed-server` (while `marketfeed-cli` connects to `marketfeed-server` via `marketfeed-client` behind the `remote` Cargo feature so `cache`, `series`, and `validate` commands can target a shared server while still evaluating local `--series-config` files; see [Workspace Decision 0005](../../decisions/0005-shared-cache-server-and-client-architecture.md)).
 - **No Implicit Network Fetching on Read Commands**: Querying cached records, composed series, or validation diagnostics never triggers upstream HTTP requests; updates happen strictly via explicit `cache update` or `series update` subcommands.
 - **No Automatic Config Mutation**: `validate` never edits declarative series or workaround files automatically; operators or external agent workflows review diagnostics and update JSON files explicitly.
 - **No Blocking Throttle Sleeps by Default**: When `marketfeed-cache` reports `QuotaExceeded` or `BackoffActive`, `cache update` and `series update` surface the structured `UpdateReport` (including `retry_after` and `remaining_gaps`) immediately rather than sleeping indefinitely inside the CLI.
@@ -27,13 +27,14 @@
 
 `marketfeed-cli` produces the `marketfeed` executable (`[[bin]] name = "marketfeed"`) with an additive feature hierarchy:
 
-| Feature Set                              | Enabled Dependencies                         | Exposed Subcommands                                                            |
-| ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `--no-default-features` _(base)_         | `marketfeed`, `clap`, `serde_json`, `chrono` | `live` (`marketstack`, `coinmarketcap`, `oxr`), `parse` (`xetra`, `investing`) |
-| `--no-default-features --features cache` | Base + `marketfeed-cache`                    | Base + `cache` (`update`, `query`, `import`, `audit`)                          |
-| `default` (`["cache", "series"]`)        | `cache` + `marketfeed-series`                | Base + `cache` + `series` (`list`, `query`, `price`, `update`) + `validate`    |
+| Feature Set                                     | Enabled Dependencies                                | Exposed Subcommands / Capabilities                                                       |
+| ----------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `--no-default-features` _(base)_                | `marketfeed`, `clap`, `serde_json`, `chrono`        | `live` (`marketstack`, `coinmarketcap`, `oxr`), `parse` (`xetra`, `investing`)           |
+| `--no-default-features --features cache`        | Base + `marketfeed-cache`                           | Base + local `cache` (`update`, `query`, `import`, `audit`)                              |
+| `--no-default-features --features cache,remote` | `cache` + `marketfeed-client`                       | `cache` + remote `--server` / `--write-token-file` support                               |
+| `default` (`["cache", "series", "remote"]`)     | `cache` + `marketfeed-client` + `marketfeed-series` | Full local & remote `cache` + `series` (`list`, `query`, `price`, `update`) + `validate` |
 
-The `series` feature implies `cache`. The Nix flake package (`packages.marketfeed` / `packages.default`) and binary installations build `marketfeed-cli`, while `crates/marketfeed` remains a pure library crate.
+Both `series` and `remote` imply `cache`. The Nix flake package (`packages.marketfeed` / `packages.default`) and binary installations build `marketfeed-cli`, while `crates/marketfeed` remains a pure library crate.
 
 ## 4. Command Hierarchy & Interface
 
@@ -41,8 +42,10 @@ The `series` feature implies `cache`. The Nix flake package (`packages.marketfee
 
 - `--secrets-file <PATH>` _(always available)_: Override path to `secrets.json` (defaults to `MarketfeedSecrets::from_default_path()`).
 - `--compact` _(always available)_: Emit compact single-line JSON instead of pretty-printed JSON on `stdout`.
-- `--cache-db <PATH>` _(`cache` feature)_: Override path to the SQLite cache file (defaults to `SqliteCache::open_default(...)`).
-- `--cache-config <PATH>` _(`cache` feature)_: Override path to `cache.json` (defaults to `CacheConfig::from_default_path()`).
+- `--cache-db <PATH>` _(`cache` feature)_: Override path to the SQLite cache file (defaults to `SqliteCache::open_default(...)`). Mutually exclusive with `--server`.
+- `--cache-config <PATH>` _(`cache` feature)_: Override path to `cache.json` (defaults to `CacheConfig::from_default_path()`). Mutually exclusive with `--server`.
+- `--server <URL>` _(`remote` feature)_: Base URL of a `marketfeed-server` instance replacing local SQLite cache access for `cache`, `series`, and `validate` commands. Remote `cache update` and `series update` execute upstream calls on the server (using only `server_write_token` locally when writing).
+- `--write-token-file <PATH>` _(`remote` feature)_: Override path to a raw write bearer token file for remote mutating commands (`cache import`, `cache update`, `series update`). When omitted, remote mutating commands fall back to `server_write_token` in `--secrets-file` or the default `secrets.json` (`ClientSecrets::from_default_path()`). Requires `--server`; never read by read-only commands.
 - `--series-config <PATH>` _(`series` feature)_: Override path to a declarative series JSON file or directory (defaults to `SeriesConfig::from_default_path()`).
 
 ### 4.2 Live Query & Local Parse Subcommands (Base — Always Available)

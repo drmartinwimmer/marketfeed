@@ -25,6 +25,7 @@ cargo install marketfeed-cli --no-default-features --features cache
 
 - **Live Queries & CSV Parsing (always available)**: `live marketstack`, `live coinmarketcap`, `live oxr`, `parse xetra`, `parse investing`
 - **Cache (`cache` feature)**: `cache update`, `cache query`, `cache import`, `cache audit`
+- **Remote Server (`remote` feature)**: `--server <URL>` and `--write-token-file <PATH>` targeting a shared `marketfeed-server` instance
 - **Series & Validation (`series` feature)**: `series list`, `series query`, `series price`, `series update`, and top-level `validate`
 - **Machine-Readable Contract**: Valid JSON on `stdout` (pretty by default, `--compact` for single-line output), errors strictly on `stderr`, and deterministic exit codes (`0` clean, `1` runtime/config error, `2` CLI usage error, `3` `validate` findings at or above `--fail-on`).
 

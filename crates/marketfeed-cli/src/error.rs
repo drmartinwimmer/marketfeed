@@ -7,6 +7,8 @@ use marketfeed::secrets::MarketfeedSecretsError;
 use marketfeed::xetra::XetraError;
 #[cfg(feature = "cache")]
 use marketfeed_cache::CacheError;
+#[cfg(feature = "remote")]
+use marketfeed_client::ClientError;
 #[cfg(feature = "series")]
 use marketfeed_series::SeriesError;
 #[cfg(feature = "cache")]
@@ -71,10 +73,27 @@ pub(crate) enum CliError {
     #[error(transparent)]
     Investing(#[from] InvestingError),
 
+    /// `--server` cannot be combined with local `--cache-db` or `--cache-config` overrides.
+    #[cfg(feature = "remote")]
+    #[error(
+        "invalid argument: `--server` cannot be combined with local `--cache-db` or `--cache-config`"
+    )]
+    ConflictingCacheFlags,
+
+    /// `--write-token-file` requires `--server`.
+    #[cfg(feature = "remote")]
+    #[error("invalid argument: `--write-token-file` requires `--server`")]
+    WriteTokenRequiresServer,
+
     /// Cache layer error.
     #[cfg(feature = "cache")]
     #[error(transparent)]
     Cache(#[from] CacheError),
+
+    /// Remote HTTP client error.
+    #[cfg(feature = "remote")]
+    #[error(transparent)]
+    Client(#[from] ClientError),
 
     /// Series or validation layer error.
     #[cfg(feature = "series")]
