@@ -21,6 +21,7 @@ Before submitting changes or opening pull requests, review agents must ensure th
 - **Rust formatting**: `cargo fmt --check`
 - **Rust compiler & Clippy lints**: `cargo clippy --all-targets --all-features -- -D warnings`
 - **Purist AST linter**: `purist`
+- **API manifest drift check**: `api-manifest check` (regenerate per crate with `api-manifest --path crates/<crate> dump` when public API changes are intentional)
 - **Dependency security audit**: `cargo audit`
 - **TOML formatting**: `taplo fmt --check`
 - **Markdown & JSON formatting**: `prettier --check "**/*.{md,json}"`
