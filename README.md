@@ -45,6 +45,10 @@ marketfeed = "0.2"
 cargo install marketfeed-cli
 ```
 
+### Nix / NixOS
+
+The repository flake exposes `packages.<system>.marketfeed`, `packages.<system>.marketfeed-server`, `overlays.default`, and `nixosModules.marketfeed-server` (`nixosModules.default`). See [`crates/marketfeed-server/README.md`](./crates/marketfeed-server/README.md) for a NixOS service configuration example.
+
 See [`crates/marketfeed/README.md`](./crates/marketfeed/README.md) and [`crates/marketfeed-cli/README.md`](./crates/marketfeed-cli/README.md) for full provider documentation, library examples, and CLI usage.
 
 ## License
