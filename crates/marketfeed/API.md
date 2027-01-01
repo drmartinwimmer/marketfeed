@@ -58,3 +58,15 @@
 - `pub use reader::XetraCsvReader;`
 - `pub use entry::XetraEntry;`
 - `pub use error::XetraError;`
+
+## 2. Configuration Formats
+
+### `[marketfeed-secrets]` (_secrets.json_)
+
+API credentials for `marketfeed` online data providers.
+
+| Key                      | Value Type       | Default | Description                                |
+| ------------------------ | ---------------- | ------- | ------------------------------------------ |
+| `coinmarketcap_api_key`  | `Option<String>` | `-`     | Optional CoinMarketCap Pro API key.        |
+| `marketstack_access_key` | `Option<String>` | `-`     | Optional Marketstack API access key.       |
+| `oxr_app_id`             | `Option<String>` | `-`     | Optional OpenExchangeRates application ID. |

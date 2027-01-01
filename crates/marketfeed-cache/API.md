@@ -134,3 +134,70 @@
 - `pub trait MarketfeedCacheImport { fn import_marketstack_eod(& mut self, entries: & [MarketstackEodEntry], metadata: & ImportMetadata) -> Result < ImportReport , CacheError >; fn import_coinmarketcap_quotes(& mut self, quotes: & [CoinmarketcapAssetQuote], metadata: & ImportMetadata) -> Result < ImportReport , CacheError >; fn import_oxr_rates(& mut self, endpoint_kind: OxrEndpointKind, rates: & [OxrRates], metadata: & ImportMetadata) -> Result < ImportReport , CacheError >; fn import_xetra(& mut self, source_key: & str, entries: & [XetraEntry], metadata: & ImportMetadata) -> Result < ImportReport , CacheError >; fn import_investing(& mut self, source_key: & str, entries: & [InvestingEntry], metadata: & ImportMetadata) -> Result < ImportReport , CacheError >; }` — _Backend-agnostic idempotent historical import interface implemented by [`crate::SqliteCache`]_
 - `pub trait MarketstackUpstream { fn eod_with_stats(& self, request: & MarketstackEodRequest) -> Result < MarketstackEodFetch , MarketstackError >; }` — _Static-dispatch upstream transport for Marketstack `/v2/eod` using `marketfeed`'s transparent_
 - `pub trait OxrUpstream { fn latest(& self, request: & OxrLatestRequest) -> Result < OxrRates , OxrError >; fn historical(& self, request: & OxrHistoricalRequest) -> Result < OxrRates , OxrError >; }` — _Static-dispatch upstream transport for OpenExchangeRates._
+
+## 2. Configuration Formats
+
+### `[coinmarketcap.throttle.rules]` (_cache.json_)
+
+All active rules; every rule must have capacity before a live upstream request proceeds.
+
+| Key         | Value Type    | Default | Description                                                |
+| ----------- | ------------- | ------- | ---------------------------------------------------------- |
+| `max_units` | `u64`         | `-`     | Maximum provider cost units allowed within `window`.       |
+| `window`    | `QuotaWindow` | `-`     | Rolling or calendar window over which `max_units` applies. |
+
+### `[coinmarketcap]` (_cache.json_)
+
+CoinMarketCap caching and throttling rules.
+
+| Key         | Value Type        | Default   | Description                                          |
+| ----------- | ----------------- | --------- | ---------------------------------------------------- |
+| `backoff`   | `BackoffStrategy` | `default` | Failure retry backoff strategy.                      |
+| `freshness` | `ScheduleRule`    | `-`       | Freshness rule governing the latest stored snapshot. |
+
+### `[marketstack.throttle.rules]` (_cache.json_)
+
+All active rules; every rule must have capacity before a live upstream request proceeds.
+
+| Key         | Value Type    | Default | Description                                                |
+| ----------- | ------------- | ------- | ---------------------------------------------------------- |
+| `max_units` | `u64`         | `-`     | Maximum provider cost units allowed within `window`.       |
+| `window`    | `QuotaWindow` | `-`     | Rolling or calendar window over which `max_units` applies. |
+
+### `[marketstack]` (_cache.json_)
+
+Marketstack caching and throttling rules.
+
+| Key                           | Value Type             | Default   | Description                                                                                                         |
+| ----------------------------- | ---------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
+| `backoff`                     | `BackoffStrategy`      | `default` | Failure retry backoff strategy.                                                                                     |
+| `history_min_remaining_quota` | `u64`                  | `default` | Minimum remaining quota units required before launching a low-priority full-history reload.                         |
+| `history_refresh_schedule`    | `Option<ScheduleRule>` | `default` | Optional freshness schedule governing full-history reloads (`None` reloads only on `Force` or when never reloaded). |
+| `recent_tail_days`            | `u16`                  | `-`       | Number of recent calendar days considered part of the mutable tail.                                                 |
+| `tail_freshness`              | `ScheduleRule`         | `-`       | Freshness rule governing recent tail updates.                                                                       |
+
+### `[oxr.throttle.rules]` (_cache.json_)
+
+All active rules; every rule must have capacity before a live upstream request proceeds.
+
+| Key         | Value Type    | Default | Description                                                |
+| ----------- | ------------- | ------- | ---------------------------------------------------------- |
+| `max_units` | `u64`         | `-`     | Maximum provider cost units allowed within `window`.       |
+| `window`    | `QuotaWindow` | `-`     | Rolling or calendar window over which `max_units` applies. |
+
+### `[oxr]` (_cache.json_)
+
+OpenExchangeRates caching and throttling rules.
+
+| Key                | Value Type        | Default   | Description                                            |
+| ------------------ | ----------------- | --------- | ------------------------------------------------------ |
+| `backoff`          | `BackoffStrategy` | `default` | Failure retry backoff strategy.                        |
+| `latest_freshness` | `ScheduleRule`    | `-`       | Freshness rule governing `/api/latest.json` snapshots. |
+
+### `[storage]` (_cache.json_)
+
+SQLite storage tuning.
+
+| Key               | Value Type | Default | Description                                                                   |
+| ----------------- | ---------- | ------- | ----------------------------------------------------------------------------- |
+| `busy_timeout_ms` | `u64`      | `-`     | SQLite busy timeout in milliseconds for safe concurrent multi-process access. |

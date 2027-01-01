@@ -15,6 +15,7 @@ name = "marketfeed"
 path = "src/lib.rs"
 
 [dependencies]
+api-manifest.workspace = true
 chrono.workspace = true
 csv.workspace = true
 directories.workspace = true

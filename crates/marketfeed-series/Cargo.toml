@@ -11,6 +11,7 @@ keywords = ["finance", "market-data", "time-series", "forex", "validation"]
 categories = ["finance", "data-structures"]
 
 [dependencies]
+api-manifest.workspace = true
 chrono.workspace = true
 directories.workspace = true
 marketfeed.workspace = true

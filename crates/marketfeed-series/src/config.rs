@@ -1,4 +1,5 @@
 use crate::error::SeriesError;
+use api_manifest::ConfigFile;
 use chrono::{Days, Months, NaiveDate};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
@@ -169,8 +170,7 @@ pub struct DaySourceInputConfig {
     /// Inclusive calendar date ranges excluded from this source before folding.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude_ranges: Vec<ExcludedDateRangeConfig>,
-    /// Marks this input as already split-adjusted so it is un-adjusted via the symbol's `split`
-    /// track onto the canonical unadjusted `day` baseline before folding.
+    /// Marks this input as already split-adjusted so it is un-adjusted onto the unadjusted `day` baseline before folding.
     #[serde(default)]
     pub split_adjusted: bool,
     /// Optional structured rationale for workarounds.
@@ -314,8 +314,7 @@ pub struct DayValidatorConfig {
     /// Maximum allowed consecutive `Gap` calendar days inside the series span.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_gap_days: Option<u32>,
-    /// Maximum allowed single-day relative price move (`|p_t - p_{t-1}| / p_{t-1}`) evaluated on
-    /// `SplitAdjusted` prices before flagging a cliff anomaly.
+    /// Maximum allowed single-day relative price move evaluated on `SplitAdjusted` prices before flagging a cliff anomaly.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_daily_change_ratio: Option<f64>,
     /// Relative tolerance for cross-source discrepancies among overlapping or validation sources.
@@ -416,7 +415,8 @@ pub struct SymbolConfig {
 }
 
 /// Top-level declarative JSON configuration for `marketfeed-series`.
-#[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize, ConfigFile)]
+#[config_file("series.json")]
 #[serde(deny_unknown_fields)]
 pub struct SeriesConfig {
     /// Configured symbols and their track/source definitions.
