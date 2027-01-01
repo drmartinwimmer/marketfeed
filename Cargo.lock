@@ -993,6 +993,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "marketfeed-client"
+version = "0.2.1"
+dependencies = [
+ "api-manifest",
+ "chrono",
+ "directories",
+ "googletest",
+ "marketfeed",
+ "marketfeed-cache",
+ "marketfeed-series",
+ "mockito",
+ "reqwest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "url",
+]
+
+[[package]]
 name = "marketfeed-series"
 version = "0.2.1"
 dependencies = [

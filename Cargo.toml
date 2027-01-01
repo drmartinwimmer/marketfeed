@@ -3,6 +3,7 @@ resolver = "3"
 members = [
   "crates/marketfeed",
   "crates/marketfeed-cache",
+  "crates/marketfeed-client",
   "crates/marketfeed-series",
   "crates/marketfeed-cli",
 ]
