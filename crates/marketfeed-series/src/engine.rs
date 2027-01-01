@@ -973,4 +973,145 @@ mod tests {
         );
         Ok(())
     }
+
+    #[googletest::test]
+    fn validate_uses_single_batch_query_without_single_key_fallbacks()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use marketfeed::coinmarketcap::CoinmarketcapAssetQuote;
+        use marketfeed::investing::InvestingEntry;
+        use marketfeed::marketstack::MarketstackEodEntry;
+        use marketfeed::oxr::OxrRates;
+        use marketfeed::xetra::XetraEntry;
+        use marketfeed_cache::{
+            BatchCacheRequest, BatchCacheResponse, CacheError, CacheResult, TimestampRange,
+        };
+        use std::cell::Cell;
+
+        struct CountingCache {
+            inner: SqliteCache,
+            single_calls: Cell<usize>,
+            batch_calls: Cell<usize>,
+        }
+
+        impl MarketfeedCache for CountingCache {
+            fn marketstack_eod(
+                &self,
+                symbol: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<MarketstackEodEntry>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.marketstack_eod(symbol, range, as_of)
+            }
+
+            fn coinmarketcap_quotes(
+                &self,
+                symbol: &str,
+                range: Option<TimestampRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<CoinmarketcapAssetQuote>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.coinmarketcap_quotes(symbol, range, as_of)
+            }
+
+            fn oxr_rates(
+                &self,
+                base: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<OxrRates>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.oxr_rates(base, range, as_of)
+            }
+
+            fn xetra_entries(
+                &self,
+                source_key: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<XetraEntry>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.xetra_entries(source_key, range, as_of)
+            }
+
+            fn investing_entries(
+                &self,
+                source_key: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<InvestingEntry>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.investing_entries(source_key, range, as_of)
+            }
+
+            fn batch_query(
+                &self,
+                request: &BatchCacheRequest,
+            ) -> Result<BatchCacheResponse, CacheError> {
+                self.batch_calls.set(self.batch_calls.get() + 1);
+                self.inner.batch_query(request)
+            }
+        }
+
+        let mut sqlite = SqliteCache::open_in_memory(CacheConfig::default())?;
+        let entries = vec![
+            ms_entry("AAPL", d(2025, 1, 2)?, 100, None, None, "USD")?,
+            ms_entry("AAPL", d(2025, 1, 3)?, 101, None, None, "USD")?,
+        ];
+        let _ =
+            sqlite.import_marketstack_eod(&entries, &ImportMetadata::new(utc(2025, 1, 4, 0)?))?;
+
+        let config = SeriesConfig {
+            symbols: vec![
+                SymbolConfig {
+                    symbol: "USD".to_string(),
+                    base: "USD".to_string(),
+                    display: None,
+                    aliases: Vec::new(),
+                    day: None,
+                    dividend: None,
+                    split: None,
+                    note: None,
+                },
+                SymbolConfig {
+                    symbol: "AAPL".to_string(),
+                    base: "USD".to_string(),
+                    display: None,
+                    aliases: Vec::new(),
+                    day: Some(DayTrackConfig {
+                        sources: vec![DaySourceInputConfig {
+                            source: DaySourceKind::MarketstackEod {
+                                symbol: "AAPL".to_string(),
+                                exchange: None,
+                            },
+                            earliest: None,
+                            latest: None,
+                            scale: None,
+                            exclude_dates: Vec::new(),
+                            exclude_ranges: Vec::new(),
+                            split_adjusted: false,
+                            reason: None,
+                            note: None,
+                        }],
+                        validator: DayValidatorConfig::default(),
+                    }),
+                    dividend: None,
+                    split: None,
+                    note: None,
+                },
+            ],
+        };
+
+        let counting = CountingCache {
+            inner: sqlite,
+            single_calls: Cell::new(0),
+            batch_calls: Cell::new(0),
+        };
+        let engine = SeriesEngine::new(counting, config)?;
+        let report = engine.validate(None, utc(2025, 1, 4, 0)?, None)?;
+        assert_that!(report.has_errors(), is_false());
+        assert_that!(engine.cache().batch_calls.get(), eq(1));
+        assert_that!(engine.cache().single_calls.get(), eq(0));
+        Ok(())
+    }
 }

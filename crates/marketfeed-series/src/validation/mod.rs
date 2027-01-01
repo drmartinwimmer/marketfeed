@@ -11,7 +11,7 @@ pub use rules::{
 };
 
 use crate::adjustment::{AdjustmentCalculator, CumulativeFactorSchedule};
-use crate::config::{EventTrackConfig, SymbolConfig};
+use crate::config::{DaySourceKind, EventSourceKind, EventTrackConfig, SymbolConfig};
 use crate::error::SeriesError;
 use crate::projection::{project_day, project_dividend, project_split};
 use crate::registry::SymbolRegistry;
@@ -21,7 +21,7 @@ use crate::validation::rules::{
     max_age, price_cliff, value_sanity,
 };
 use chrono::{DateTime, NaiveDate, Utc};
-use marketfeed_cache::MarketfeedCache;
+use marketfeed_cache::{BatchCacheRequest, MarketfeedCache, PrefetchedCache};
 use serde::{Deserialize, Serialize};
 
 /// Structured, wire-serializable report returned by pure series validation.
@@ -111,9 +111,11 @@ impl<'a, C: MarketfeedCache> SeriesValidator<'a, C> {
         };
 
         let checked_symbols = targets.iter().map(|s| s.symbol.clone()).collect();
+        let batch_request = Self::build_batch_request(&targets, as_of);
+        let prefetched = PrefetchedCache::prefetch(cache, &batch_request)?;
         let mut diagnostics = Vec::new();
-        let validator = Self {
-            cache,
+        let validator = SeriesValidator {
+            cache: &prefetched,
             today: now.date_naive(),
             as_of,
         };
@@ -128,6 +130,62 @@ impl<'a, C: MarketfeedCache> SeriesValidator<'a, C> {
             checked_symbols,
             diagnostics,
         })
+    }
+
+    fn build_batch_request(
+        targets: &[&SymbolConfig],
+        as_of: Option<DateTime<Utc>>,
+    ) -> BatchCacheRequest {
+        let mut request = BatchCacheRequest {
+            as_of,
+            ..BatchCacheRequest::default()
+        };
+
+        for sym in targets {
+            if let Some(day) = &sym.day {
+                for input in day
+                    .sources
+                    .iter()
+                    .chain(day.validator.validate_sources.iter())
+                {
+                    match &input.source {
+                        DaySourceKind::MarketstackEod { symbol, .. } => {
+                            request.marketstack_symbols.insert(symbol.clone());
+                        }
+                        DaySourceKind::CoinmarketcapQuote { symbol, .. } => {
+                            request.coinmarketcap_symbols.insert(symbol.clone());
+                        }
+                        DaySourceKind::Oxr { oxr_base, .. } => {
+                            request.oxr_bases.insert(oxr_base.clone());
+                        }
+                        DaySourceKind::Xetra { source_key } => {
+                            request.xetra_source_keys.insert(source_key.clone());
+                        }
+                        DaySourceKind::Investing { source_key } => {
+                            request.investing_source_keys.insert(source_key.clone());
+                        }
+                        DaySourceKind::Manual { .. } => {}
+                    }
+                }
+            }
+
+            for event_cfg in [&sym.dividend, &sym.split].into_iter().flatten() {
+                for input in event_cfg
+                    .sources
+                    .iter()
+                    .chain(event_cfg.validator.validate_sources.iter())
+                {
+                    match &input.source {
+                        EventSourceKind::MarketstackEod { symbol, .. } => {
+                            request.marketstack_symbols.insert(symbol.clone());
+                        }
+                        EventSourceKind::Manual { .. } => {}
+                    }
+                }
+            }
+        }
+
+        request
     }
 
     fn check_symbol_series_integrity(

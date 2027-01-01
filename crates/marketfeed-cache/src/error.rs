@@ -100,6 +100,22 @@ pub enum CacheError {
     /// Upstream OpenExchangeRates request failed.
     #[error("OpenExchangeRates upstream error: {0}")]
     Oxr(#[from] OxrError),
+
+    /// Remote cache rejected a request due to missing or invalid write authentication.
+    #[error("remote cache authorization failed: {message}")]
+    Unauthorized {
+        /// Human-readable authorization error message.
+        message: String,
+    },
+
+    /// Remote cache server request failed due to transport error or non-success HTTP status.
+    #[error("remote cache error{}: {message}", status.map(|s| format!(" (HTTP {s})")).unwrap_or_default())]
+    Remote {
+        /// Optional HTTP status code returned by the remote server (`None` for transport failures).
+        status: Option<u16>,
+        /// Human-readable error message.
+        message: String,
+    },
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ use crate::model::{
     OxrEndpointKind, ProviderKind, RefreshMode, TimestampRange, UpdateReport,
 };
 use crate::oxr::{OxrStore, OxrUpstream};
+use crate::traits::MarketfeedCache;
 use chrono::{DateTime, NaiveDate, Utc};
 use directories::ProjectDirs;
 use marketfeed::coinmarketcap::CoinmarketcapAssetQuote;
@@ -17,72 +18,6 @@ use marketfeed::marketstack::MarketstackEodEntry;
 use marketfeed::oxr::OxrRates;
 use marketfeed::xetra::XetraEntry;
 use std::path::{Path, PathBuf};
-
-/// Concise backend-agnostic read interface implemented by [`SqliteCache`] and future remote HTTP
-/// clients targeting `marketfeed-server`.
-///
-/// Read operations never perform live upstream fetches or mutate cache state.
-pub trait MarketfeedCache {
-    /// Queries cached Marketstack EOD records for `symbol`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CacheError`] on invalid input or storage/decoding failures.
-    fn marketstack_eod(
-        &self,
-        symbol: &str,
-        range: Option<DateRange>,
-        as_of: Option<DateTime<Utc>>,
-    ) -> Result<CacheResult<MarketstackEodEntry>, CacheError>;
-
-    /// Queries cached CoinMarketCap quote snapshots for `symbol`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CacheError`] on invalid input or storage/decoding failures.
-    fn coinmarketcap_quotes(
-        &self,
-        symbol: &str,
-        range: Option<TimestampRange>,
-        as_of: Option<DateTime<Utc>>,
-    ) -> Result<CacheResult<CoinmarketcapAssetQuote>, CacheError>;
-
-    /// Queries cached OpenExchangeRates snapshots for `base` currency.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CacheError`] on invalid input or storage/decoding failures.
-    fn oxr_rates(
-        &self,
-        base: &str,
-        range: Option<DateRange>,
-        as_of: Option<DateTime<Utc>>,
-    ) -> Result<CacheResult<OxrRates>, CacheError>;
-
-    /// Queries imported Deutsche Börse / Xetra records for `source_key`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CacheError`] on invalid input or storage/decoding failures.
-    fn xetra_entries(
-        &self,
-        source_key: &str,
-        range: Option<DateRange>,
-        as_of: Option<DateTime<Utc>>,
-    ) -> Result<CacheResult<XetraEntry>, CacheError>;
-
-    /// Queries imported Investing.com records for `source_key`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CacheError`] on invalid input or storage/decoding failures.
-    fn investing_entries(
-        &self,
-        source_key: &str,
-        range: Option<DateRange>,
-        as_of: Option<DateTime<Utc>>,
-    ) -> Result<CacheResult<InvestingEntry>, CacheError>;
-}
 
 /// Local embedded SQLite cache separating read-only queries from explicit provider updates and
 /// generic imports.
@@ -581,6 +516,8 @@ mod tests {
     use super::*;
     use crate::config::BackoffStrategy;
     use crate::model::{FetchOutcome, UpdateStatus};
+    use crate::protocol::{BatchCacheRequest, BatchCacheResponse};
+    use crate::traits::{MarketfeedCacheAudit, MarketfeedCacheImport, PrefetchedCache};
     use chrono::{Duration, TimeZone};
     use googletest::prelude::*;
     use marketfeed::marketstack::{
@@ -810,6 +747,131 @@ mod tests {
             cache.investing_observation_history("goog", d1)?.len(),
             eq(1)
         );
+        Ok(())
+    }
+
+    #[googletest::test]
+    fn prefetch_cache_serves_batched_keys_without_requerying_inner()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use std::cell::Cell;
+        use std::collections::BTreeSet;
+
+        struct CountingCache {
+            inner: SqliteCache,
+            single_calls: Cell<usize>,
+            batch_calls: Cell<usize>,
+        }
+
+        impl MarketfeedCache for CountingCache {
+            fn marketstack_eod(
+                &self,
+                symbol: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<MarketstackEodEntry>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.marketstack_eod(symbol, range, as_of)
+            }
+
+            fn coinmarketcap_quotes(
+                &self,
+                symbol: &str,
+                range: Option<TimestampRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<CoinmarketcapAssetQuote>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.coinmarketcap_quotes(symbol, range, as_of)
+            }
+
+            fn oxr_rates(
+                &self,
+                base: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<OxrRates>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.oxr_rates(base, range, as_of)
+            }
+
+            fn xetra_entries(
+                &self,
+                source_key: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<XetraEntry>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.xetra_entries(source_key, range, as_of)
+            }
+
+            fn investing_entries(
+                &self,
+                source_key: &str,
+                range: Option<DateRange>,
+                as_of: Option<DateTime<Utc>>,
+            ) -> Result<CacheResult<InvestingEntry>, CacheError> {
+                self.single_calls.set(self.single_calls.get() + 1);
+                self.inner.investing_entries(source_key, range, as_of)
+            }
+
+            fn batch_query(
+                &self,
+                request: &BatchCacheRequest,
+            ) -> Result<BatchCacheResponse, CacheError> {
+                self.batch_calls.set(self.batch_calls.get() + 1);
+                self.inner.batch_query(request)
+            }
+        }
+
+        let mut sqlite = SqliteCache::open_in_memory(CacheConfig::default())?;
+        let d1 = NaiveDate::from_ymd_opt(2025, 4, 4).ok_or("d1")?;
+        let t1 = Utc
+            .with_ymd_and_hms(2025, 4, 4, 12, 0, 0)
+            .single()
+            .ok_or("t1")?;
+        let xetra = XetraEntry {
+            date: d1,
+            open: Decimal::from(40),
+            close: Decimal::from(41),
+            high: Decimal::from(42),
+            low: Decimal::from(39),
+            volume: 100,
+            volume_units: 10,
+        };
+        let import_report = MarketfeedCacheImport::import_xetra(
+            &mut sqlite,
+            "enr",
+            &[xetra],
+            &ImportMetadata::new(t1),
+        )?;
+        assert_that!(import_report.inserted_versions, eq(1));
+        assert_that!(
+            MarketfeedCacheAudit::list_fetches(&sqlite, Some(ProviderKind::Xetra), None)?.len(),
+            eq(1)
+        );
+
+        let counting = CountingCache {
+            inner: sqlite,
+            single_calls: Cell::new(0),
+            batch_calls: Cell::new(0),
+        };
+        let req = BatchCacheRequest {
+            xetra_source_keys: BTreeSet::from(["enr".to_string()]),
+            ..BatchCacheRequest::default()
+        };
+        let prefetched = PrefetchedCache::prefetch(&counting, &req)?;
+        assert_that!(counting.batch_calls.get(), eq(1));
+        assert_that!(counting.single_calls.get(), eq(0));
+
+        // Repeated reads of the prefetched key hit memory without calling inner.
+        let r1 = prefetched.xetra_entries("enr", None, None)?;
+        let r2 = prefetched.xetra_entries("enr", None, None)?;
+        assert_that!(r1.records.len(), eq(1));
+        assert_that!(r2.records.len(), eq(1));
+        assert_that!(counting.single_calls.get(), eq(0));
+
+        // Unprefetched key falls back to inner.
+        let _ = prefetched.xetra_entries("other", None, None)?;
+        assert_that!(counting.single_calls.get(), eq(1));
         Ok(())
     }
 }
