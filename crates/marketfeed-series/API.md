@@ -91,3 +91,222 @@
 - `pub use validation::RuleDiagnostic;`
 - `pub use series::TimeSeries;`
 - `pub use validation::ValidationDiagnostic;`
+
+## 2. Configuration Formats
+
+### `[symbols.day.sources.exclude_ranges]` (_series.json_)
+
+Inclusive calendar date ranges excluded from this source before folding.
+
+| Key      | Value Type       | Default   | Description                                                    |
+| -------- | ---------------- | --------- | -------------------------------------------------------------- |
+| `end`    | `NaiveDate`      | `-`       | Inclusive end date to exclude.                                 |
+| `note`   | `Option<String>` | `default` | Optional additional note.                                      |
+| `reason` | `Option<String>` | `default` | Optional human- or agent-authored rationale for the exclusion. |
+| `start`  | `NaiveDate`      | `-`       | Inclusive start date to exclude.                               |
+
+### `[symbols.day.sources]` (_series.json_)
+
+Priority-ordered contributing sources (first source with a point on a date wins).
+
+| Key              | Value Type          | Default   | Description                                                                                                        |
+| ---------------- | ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
+| `earliest`       | `Option<NaiveDate>` | `default` | Optional inclusive lower date bound.                                                                               |
+| `exclude_dates`  | `Vec<NaiveDate>`    | `default` | Explicit calendar dates excluded from this source before folding.                                                  |
+| `latest`         | `Option<NaiveDate>` | `default` | Optional inclusive upper date bound.                                                                               |
+| `note`           | `Option<String>`    | `default` | Optional structured note.                                                                                          |
+| `reason`         | `Option<String>`    | `default` | Optional structured rationale for workarounds.                                                                     |
+| `scale`          | `Option<f64>`       | `default` | Optional multiplicative finite positive scale factor (e.g. `0.01` for sub-unit quotes).                            |
+| `source`         | `DaySourceKind`     | `-`       | Provider or inline source specification.                                                                           |
+| `split_adjusted` | `bool`              | `default` | Marks this input as already split-adjusted so it is un-adjusted onto the unadjusted `day` baseline before folding. |
+
+### `[symbols.day.validator.validate_sources.exclude_ranges]` (_series.json_)
+
+Inclusive calendar date ranges excluded from this source before folding.
+
+| Key      | Value Type       | Default   | Description                                                    |
+| -------- | ---------------- | --------- | -------------------------------------------------------------- |
+| `end`    | `NaiveDate`      | `-`       | Inclusive end date to exclude.                                 |
+| `note`   | `Option<String>` | `default` | Optional additional note.                                      |
+| `reason` | `Option<String>` | `default` | Optional human- or agent-authored rationale for the exclusion. |
+| `start`  | `NaiveDate`      | `-`       | Inclusive start date to exclude.                               |
+
+### `[symbols.day.validator.validate_sources]` (_series.json_)
+
+Secondary reference sources compared against the composed `day` track during validation
+without contributing points to the track.
+
+| Key              | Value Type          | Default   | Description                                                                                                        |
+| ---------------- | ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
+| `earliest`       | `Option<NaiveDate>` | `default` | Optional inclusive lower date bound.                                                                               |
+| `exclude_dates`  | `Vec<NaiveDate>`    | `default` | Explicit calendar dates excluded from this source before folding.                                                  |
+| `latest`         | `Option<NaiveDate>` | `default` | Optional inclusive upper date bound.                                                                               |
+| `note`           | `Option<String>`    | `default` | Optional structured note.                                                                                          |
+| `reason`         | `Option<String>`    | `default` | Optional structured rationale for workarounds.                                                                     |
+| `scale`          | `Option<f64>`       | `default` | Optional multiplicative finite positive scale factor (e.g. `0.01` for sub-unit quotes).                            |
+| `source`         | `DaySourceKind`     | `-`       | Provider or inline source specification.                                                                           |
+| `split_adjusted` | `bool`              | `default` | Marks this input as already split-adjusted so it is un-adjusted onto the unadjusted `day` baseline before folding. |
+
+### `[symbols.day.validator]` (_series.json_)
+
+Per-track validation rules.
+
+| Key                      | Value Type           | Default        | Description                                                                                                         |
+| ------------------------ | -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `check_currency`         | `bool`               | `default_true` | Whether to validate provider `price_currency` metadata against the symbol's `base`.                                 |
+| `discrepancy_tolerance`  | `Option<f64>`        | `default`      | Relative tolerance for cross-source discrepancies among overlapping or validation sources.                          |
+| `max_age`                | `Option<TimeWindow>` | `default`      | Maximum allowed age of the latest `Present` observation relative to `now`.                                          |
+| `max_daily_change_ratio` | `Option<f64>`        | `default`      | Maximum allowed single-day relative price move evaluated on `SplitAdjusted` prices before flagging a cliff anomaly. |
+| `max_gap_days`           | `Option<u32>`        | `default`      | Maximum allowed consecutive `Gap` calendar days inside the series span.                                             |
+
+### `[symbols.dividend.sources.exclude_ranges]` (_series.json_)
+
+Inclusive calendar date ranges excluded from this source before folding.
+
+| Key      | Value Type       | Default   | Description                                                    |
+| -------- | ---------------- | --------- | -------------------------------------------------------------- |
+| `end`    | `NaiveDate`      | `-`       | Inclusive end date to exclude.                                 |
+| `note`   | `Option<String>` | `default` | Optional additional note.                                      |
+| `reason` | `Option<String>` | `default` | Optional human- or agent-authored rationale for the exclusion. |
+| `start`  | `NaiveDate`      | `-`       | Inclusive start date to exclude.                               |
+
+### `[symbols.dividend.sources]` (_series.json_)
+
+Priority-ordered contributing sources (first source with a point on a date wins).
+
+| Key             | Value Type          | Default   | Description                                                       |
+| --------------- | ------------------- | --------- | ----------------------------------------------------------------- |
+| `earliest`      | `Option<NaiveDate>` | `default` | Optional inclusive lower date bound.                              |
+| `exclude_dates` | `Vec<NaiveDate>`    | `default` | Explicit calendar dates excluded from this source before folding. |
+| `latest`        | `Option<NaiveDate>` | `default` | Optional inclusive upper date bound.                              |
+| `note`          | `Option<String>`    | `default` | Optional structured note.                                         |
+| `reason`        | `Option<String>`    | `default` | Optional structured rationale for workarounds.                    |
+| `scale`         | `Option<f64>`       | `default` | Optional multiplicative finite positive scale factor.             |
+| `source`        | `EventSourceKind`   | `-`       | Provider or inline source specification.                          |
+
+### `[symbols.dividend.validator.frequency]` (_series.json_)
+
+Optional minimum/maximum event frequency bounds within a trailing window.
+
+| Key          | Value Type      | Default   | Description                                              |
+| ------------ | --------------- | --------- | -------------------------------------------------------- |
+| `max_events` | `Option<usize>` | `default` | Optional maximum event count permitted within `window`.  |
+| `min_events` | `Option<usize>` | `default` | Optional minimum event count expected within `window`.   |
+| `window`     | `TimeWindow`    | `-`       | Trailing calendar window evaluated backwards from `now`. |
+
+### `[symbols.dividend.validator.validate_sources.exclude_ranges]` (_series.json_)
+
+Inclusive calendar date ranges excluded from this source before folding.
+
+| Key      | Value Type       | Default   | Description                                                    |
+| -------- | ---------------- | --------- | -------------------------------------------------------------- |
+| `end`    | `NaiveDate`      | `-`       | Inclusive end date to exclude.                                 |
+| `note`   | `Option<String>` | `default` | Optional additional note.                                      |
+| `reason` | `Option<String>` | `default` | Optional human- or agent-authored rationale for the exclusion. |
+| `start`  | `NaiveDate`      | `-`       | Inclusive start date to exclude.                               |
+
+### `[symbols.dividend.validator.validate_sources]` (_series.json_)
+
+Secondary reference sources compared against the composed event track during validation
+without contributing points to the track.
+
+| Key             | Value Type          | Default   | Description                                                       |
+| --------------- | ------------------- | --------- | ----------------------------------------------------------------- |
+| `earliest`      | `Option<NaiveDate>` | `default` | Optional inclusive lower date bound.                              |
+| `exclude_dates` | `Vec<NaiveDate>`    | `default` | Explicit calendar dates excluded from this source before folding. |
+| `latest`        | `Option<NaiveDate>` | `default` | Optional inclusive upper date bound.                              |
+| `note`          | `Option<String>`    | `default` | Optional structured note.                                         |
+| `reason`        | `Option<String>`    | `default` | Optional structured rationale for workarounds.                    |
+| `scale`         | `Option<f64>`       | `default` | Optional multiplicative finite positive scale factor.             |
+| `source`        | `EventSourceKind`   | `-`       | Provider or inline source specification.                          |
+
+### `[symbols.dividend.validator]` (_series.json_)
+
+Per-track validation rules.
+
+| Key                     | Value Type           | Default   | Description                                                                                |
+| ----------------------- | -------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `discrepancy_tolerance` | `Option<f64>`        | `default` | Relative tolerance for cross-source discrepancies among overlapping or validation sources. |
+| `max_age`               | `Option<TimeWindow>` | `default` | Maximum allowed age of the latest event relative to `now`.                                 |
+
+### `[symbols.split.sources.exclude_ranges]` (_series.json_)
+
+Inclusive calendar date ranges excluded from this source before folding.
+
+| Key      | Value Type       | Default   | Description                                                    |
+| -------- | ---------------- | --------- | -------------------------------------------------------------- |
+| `end`    | `NaiveDate`      | `-`       | Inclusive end date to exclude.                                 |
+| `note`   | `Option<String>` | `default` | Optional additional note.                                      |
+| `reason` | `Option<String>` | `default` | Optional human- or agent-authored rationale for the exclusion. |
+| `start`  | `NaiveDate`      | `-`       | Inclusive start date to exclude.                               |
+
+### `[symbols.split.sources]` (_series.json_)
+
+Priority-ordered contributing sources (first source with a point on a date wins).
+
+| Key             | Value Type          | Default   | Description                                                       |
+| --------------- | ------------------- | --------- | ----------------------------------------------------------------- |
+| `earliest`      | `Option<NaiveDate>` | `default` | Optional inclusive lower date bound.                              |
+| `exclude_dates` | `Vec<NaiveDate>`    | `default` | Explicit calendar dates excluded from this source before folding. |
+| `latest`        | `Option<NaiveDate>` | `default` | Optional inclusive upper date bound.                              |
+| `note`          | `Option<String>`    | `default` | Optional structured note.                                         |
+| `reason`        | `Option<String>`    | `default` | Optional structured rationale for workarounds.                    |
+| `scale`         | `Option<f64>`       | `default` | Optional multiplicative finite positive scale factor.             |
+| `source`        | `EventSourceKind`   | `-`       | Provider or inline source specification.                          |
+
+### `[symbols.split.validator.frequency]` (_series.json_)
+
+Optional minimum/maximum event frequency bounds within a trailing window.
+
+| Key          | Value Type      | Default   | Description                                              |
+| ------------ | --------------- | --------- | -------------------------------------------------------- |
+| `max_events` | `Option<usize>` | `default` | Optional maximum event count permitted within `window`.  |
+| `min_events` | `Option<usize>` | `default` | Optional minimum event count expected within `window`.   |
+| `window`     | `TimeWindow`    | `-`       | Trailing calendar window evaluated backwards from `now`. |
+
+### `[symbols.split.validator.validate_sources.exclude_ranges]` (_series.json_)
+
+Inclusive calendar date ranges excluded from this source before folding.
+
+| Key      | Value Type       | Default   | Description                                                    |
+| -------- | ---------------- | --------- | -------------------------------------------------------------- |
+| `end`    | `NaiveDate`      | `-`       | Inclusive end date to exclude.                                 |
+| `note`   | `Option<String>` | `default` | Optional additional note.                                      |
+| `reason` | `Option<String>` | `default` | Optional human- or agent-authored rationale for the exclusion. |
+| `start`  | `NaiveDate`      | `-`       | Inclusive start date to exclude.                               |
+
+### `[symbols.split.validator.validate_sources]` (_series.json_)
+
+Secondary reference sources compared against the composed event track during validation
+without contributing points to the track.
+
+| Key             | Value Type          | Default   | Description                                                       |
+| --------------- | ------------------- | --------- | ----------------------------------------------------------------- |
+| `earliest`      | `Option<NaiveDate>` | `default` | Optional inclusive lower date bound.                              |
+| `exclude_dates` | `Vec<NaiveDate>`    | `default` | Explicit calendar dates excluded from this source before folding. |
+| `latest`        | `Option<NaiveDate>` | `default` | Optional inclusive upper date bound.                              |
+| `note`          | `Option<String>`    | `default` | Optional structured note.                                         |
+| `reason`        | `Option<String>`    | `default` | Optional structured rationale for workarounds.                    |
+| `scale`         | `Option<f64>`       | `default` | Optional multiplicative finite positive scale factor.             |
+| `source`        | `EventSourceKind`   | `-`       | Provider or inline source specification.                          |
+
+### `[symbols.split.validator]` (_series.json_)
+
+Per-track validation rules.
+
+| Key                     | Value Type           | Default   | Description                                                                                |
+| ----------------------- | -------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `discrepancy_tolerance` | `Option<f64>`        | `default` | Relative tolerance for cross-source discrepancies among overlapping or validation sources. |
+| `max_age`               | `Option<TimeWindow>` | `default` | Maximum allowed age of the latest event relative to `now`.                                 |
+
+### `[symbols]` (_series.json_)
+
+Configured symbols and their track/source definitions.
+
+| Key       | Value Type       | Default        | Description                                                                                |
+| --------- | ---------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `aliases` | `Vec<String>`    | `default`      | Optional additional lookup aliases resolving to `symbol`.                                  |
+| `base`    | `String`         | `default_base` | Denomination base symbol (defaults to `"USD"`; set equal to `symbol` for a root currency). |
+| `display` | `Option<String>` | `default`      | Optional human-friendly display label (also usable as a lookup alias).                     |
+| `note`    | `Option<String>` | `default`      | Optional human- or agent-authored note about this symbol.                                  |
+| `symbol`  | `String`         | `-`            | Unique canonical symbol identifier (e.g. `"AAPL"`, `"EUR"`, `"USD"`).                      |

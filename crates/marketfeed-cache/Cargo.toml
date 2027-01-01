@@ -11,6 +11,7 @@ keywords = ["finance", "market-data", "cache", "sqlite", "throttling"]
 categories = ["caching", "database", "finance"]
 
 [dependencies]
+api-manifest.workspace = true
 chrono.workspace = true
 chrono-tz.workspace = true
 cron.workspace = true

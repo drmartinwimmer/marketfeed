@@ -1,5 +1,6 @@
 use crate::error::CacheError;
 use crate::model::FreshnessStatus;
+use api_manifest::ConfigFile;
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
 use cron::Schedule;
@@ -342,8 +343,7 @@ pub struct MarketstackCacheConfig {
     pub tail_freshness: ScheduleRule,
     /// Number of recent calendar days considered part of the mutable tail.
     pub recent_tail_days: u16,
-    /// Optional freshness schedule governing full-history reloads (`None` reloads only on `Force`
-    /// or when never reloaded).
+    /// Optional freshness schedule governing full-history reloads (`None` reloads only on `Force` or when never reloaded).
     #[serde(default)]
     pub history_refresh_schedule: Option<ScheduleRule>,
     /// Minimum remaining quota units required before launching a low-priority full-history reload.
@@ -474,7 +474,8 @@ impl Default for SqliteStorageConfig {
 }
 
 /// Top-level declarative configuration for `marketfeed-cache`.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize, Serialize, ConfigFile)]
+#[config_file("cache.json")]
 pub struct CacheConfig {
     /// SQLite storage tuning.
     #[serde(default)]

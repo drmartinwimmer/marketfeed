@@ -1,3 +1,4 @@
+use api_manifest::ConfigFile;
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -33,7 +34,8 @@ pub enum MarketfeedSecretsError {
 }
 
 /// API credentials for `marketfeed` online data providers.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ConfigFile)]
+#[config_file("secrets.json")]
 #[serde(default)]
 pub struct MarketfeedSecrets {
     /// Optional Marketstack API access key.
