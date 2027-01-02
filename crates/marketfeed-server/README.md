@@ -23,6 +23,28 @@ marketfeed-server --bind 127.0.0.1:18742
 marketfeed-server --bind 0.0.0.0:18742 --write-token-file /run/secrets/marketfeed-write-token
 ```
 
+### NixOS Module
+
+The repository flake exposes `nixosModules.marketfeed-server` (and `nixosModules.default`), `packages.<system>.marketfeed-server`, and `overlays.default`:
+
+```nix
+{
+  imports = [ inputs.marketfeed.nixosModules.marketfeed-server ];
+
+  services.marketfeed-server = {
+    enable = true;
+    bind = "127.0.0.1:18742";
+    secretsFile = "/run/secrets/marketfeed-secrets.json";
+    writeTokenFile = "/run/secrets/marketfeed-write-token";
+    cacheConfig = {
+      marketstack.daily_quota = 500;
+    };
+  };
+}
+```
+
+Secrets passed via `secretsFile` and `writeTokenFile` are loaded through systemd `LoadCredential`, so root-owned secret files (e.g., managed by `agenix` or `sops-nix`) work without changing file ownership or copying secrets into `/nix/store`.
+
 ## Specification
 
 - Crate specification: [`SPEC.md`](./SPEC.md)
