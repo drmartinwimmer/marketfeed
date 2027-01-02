@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/drmartinwimmer/marketfeed/compare/marketfeed-v0.2.1...marketfeed-v0.2.2) (2027-01-02)
+
+
+### Features
+
+* annotate workspace configuration structs with api-manifest ConfigFile ([4b4df70](https://github.com/drmartinwimmer/marketfeed/commit/4b4df70b9500866eaa57661c3180fa3fcd871b59))
+* annotate workspace configuration structs with api-manifest ConfigFile ([5b37a21](https://github.com/drmartinwimmer/marketfeed/commit/5b37a219ae371ad995d67914f35b7fa7e516635c))
+
 ## [0.2.1](https://github.com/drmartinwimmer/marketfeed/compare/marketfeed-v0.2.0...marketfeed-v0.2.1) (2026-12-27)
 
 

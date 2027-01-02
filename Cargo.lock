@@ -995,7 +995,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "marketfeed"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "api-manifest",
  "chrono",
@@ -1014,7 +1014,7 @@ dependencies = [
 
 [[package]]
 name = "marketfeed-cache"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "api-manifest",
  "chrono",
@@ -1034,7 +1034,7 @@ dependencies = [
 
 [[package]]
 name = "marketfeed-cli"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "clap",
@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "marketfeed-client"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "api-manifest",
  "chrono",
@@ -1073,7 +1073,7 @@ dependencies = [
 
 [[package]]
 name = "marketfeed-series"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "api-manifest",
  "chrono",
@@ -1091,7 +1091,7 @@ dependencies = [
 
 [[package]]
 name = "marketfeed-server"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "api-manifest",
  "axum",
