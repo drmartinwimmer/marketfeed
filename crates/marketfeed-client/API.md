@@ -62,7 +62,7 @@ cleanly decoupled across crate boundaries.
 Declarative client configuration for connecting [`crate::RemoteCache`] to a `marketfeed-server`
 instance.
 
-| Key               | Value Type | Default                                      | Description                                                                          |
-| ----------------- | ---------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `base_url`        | `Url`      | `-`                                          | Base URL of the `marketfeed-server` instance (for example, `http://127.0.0.1:8080`). |
-| `timeout_seconds` | `u64`      | `RemoteCacheConfig::default_timeout_seconds` | End-to-end HTTP request timeout in seconds.                                          |
+| Key               | Value Type | Default                                      | Description                                                                           |
+| ----------------- | ---------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `base_url`        | `Url`      | `-`                                          | Base URL of the `marketfeed-server` instance (for example, `http://127.0.0.1:18742`). |
+| `timeout_seconds` | `u64`      | `RemoteCacheConfig::default_timeout_seconds` | End-to-end HTTP request timeout in seconds.                                           |

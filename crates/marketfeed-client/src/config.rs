@@ -13,7 +13,7 @@ use url::Url;
 #[config_file("client.json")]
 #[serde(deny_unknown_fields)]
 pub struct RemoteCacheConfig {
-    /// Base URL of the `marketfeed-server` instance (for example, `http://127.0.0.1:8080`).
+    /// Base URL of the `marketfeed-server` instance (for example, `http://127.0.0.1:18742`).
     pub base_url: Url,
     /// End-to-end HTTP request timeout in seconds.
     #[serde(default = "RemoteCacheConfig::default_timeout_seconds")]
@@ -163,7 +163,7 @@ mod tests {
             err(pat!(ClientError::InvalidBaseUrl { .. }))
         );
         let zero =
-            RemoteCacheConfig::from_url("http://127.0.0.1:8080")?.with_timeout(Duration::ZERO);
+            RemoteCacheConfig::from_url("http://127.0.0.1:18742")?.with_timeout(Duration::ZERO);
         assert_that!(
             zero.validate(),
             err(pat!(ClientError::InvalidConfig { .. }))
@@ -177,7 +177,7 @@ mod tests {
         let cfg_path = dir.path().join(RemoteCacheConfig::FILE_NAME);
         fs::write(
             &cfg_path,
-            r#"{"base_url": "http://127.0.0.1:8080", "timeout_seconds": 30}"#,
+            r#"{"base_url": "http://127.0.0.1:18742", "timeout_seconds": 30}"#,
         )?;
 
         let cfg = RemoteCacheConfig::from_path(&cfg_path)?;

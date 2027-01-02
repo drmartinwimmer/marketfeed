@@ -17,10 +17,10 @@ Standalone cache-only HTTP server owning SQLite as the single concurrency and ac
 
 ```bash
 # Run read-only on loopback (writes disabled when no token file is provided)
-marketfeed-server --bind 127.0.0.1:8080
+marketfeed-server --bind 127.0.0.1:18742
 
 # Enable authenticated imports and cache updates
-marketfeed-server --bind 0.0.0.0:8080 --write-token-file /run/secrets/marketfeed-write-token
+marketfeed-server --bind 0.0.0.0:18742 --write-token-file /run/secrets/marketfeed-write-token
 ```
 
 ## Specification

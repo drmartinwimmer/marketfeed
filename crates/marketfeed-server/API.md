@@ -41,7 +41,7 @@ Cache-only HTTP server owning SQLite for shared marketfeed access
 
 | Flag / Argument      | Type             | Required | Default                  | Description                                                                             |
 | -------------------- | ---------------- | -------- | ------------------------ | --------------------------------------------------------------------------------------- |
-| `--bind`             | `BIND`           | No       | `127.0.0.1:8080`         | Socket address to bind the HTTP server on.                                              |
+| `--bind`             | `BIND`           | No       | `127.0.0.1:18742`        | Socket address to bind the HTTP server on.                                              |
 | `--cache-config`     | `PATH`           | No       | `-`                      | Override path to the JSON cache policy configuration file.                              |
 | `--cache-db`         | `PATH`           | No       | `-`                      | Override path to the SQLite cache database file.                                        |
 | `--max-body-bytes`   | `MAX_BODY_BYTES` | No       | `default_max_body_bytes` | Maximum accepted HTTP request body size in bytes.                                       |
