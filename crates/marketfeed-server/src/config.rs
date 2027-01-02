@@ -22,7 +22,7 @@ pub struct ServerConfig {
 impl Default for ServerConfig {
     fn default() -> Self {
         Self {
-            bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 8080),
+            bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), Self::DEFAULT_PORT),
             write_token: None,
             max_body_bytes: Self::DEFAULT_MAX_BODY_BYTES,
             secrets: MarketfeedSecrets::default(),
@@ -31,6 +31,9 @@ impl Default for ServerConfig {
 }
 
 impl ServerConfig {
+    /// Dedicated default TCP port for `marketfeed-server` (`18742`).
+    pub const DEFAULT_PORT: u16 = 18742;
+
     /// Default maximum request body size (`32 MiB`) accommodating bulk historical imports.
     pub const DEFAULT_MAX_BODY_BYTES: usize = 32 * 1024 * 1024;
 

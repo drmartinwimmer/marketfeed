@@ -23,7 +23,7 @@ use tokio::signal::unix::{SignalKind, signal as unix_signal};
 )]
 pub struct MarketfeedServerCli {
     /// Socket address to bind the HTTP server on.
-    #[arg(long, default_value = "127.0.0.1:8080")]
+    #[arg(long, default_value = "127.0.0.1:18742")]
     bind: SocketAddr,
 
     /// Override path to the SQLite cache database file.
@@ -132,5 +132,20 @@ async fn shutdown_signal() {
     tokio::select! {
         () = ctrl_c => tracing::info!("received SIGINT, initiating graceful shutdown"),
         () = terminate => tracing::info!("received SIGTERM, initiating graceful shutdown"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use googletest::prelude::*;
+
+    #[googletest::test]
+    fn parse_default_cli_uses_server_config_default_bind() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let cli = MarketfeedServerCli::try_parse_from(["marketfeed-server"])?;
+        assert_that!(cli.bind, eq(ServerConfig::default().bind));
+        assert_that!(cli.bind.port(), eq(ServerConfig::DEFAULT_PORT));
+        Ok(())
     }
 }
