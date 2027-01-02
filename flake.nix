@@ -51,6 +51,22 @@
             "marketfeed-cli"
           ];
         };
+        marketfeedServerPackage = rustPlatform.buildRustPackage {
+          pname = "marketfeed-server";
+          version = marketfeedVersion;
+          src = ./.;
+          cargoLock.lockFile = ./Cargo.lock;
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.sqlite ];
+          cargoBuildFlags = [
+            "-p"
+            "marketfeed-server"
+          ];
+          cargoTestFlags = [
+            "-p"
+            "marketfeed-server"
+          ];
+        };
         devShell = pkgs.mkShell {
           buildInputs = [
             toolchain
@@ -107,6 +123,7 @@
         packages = {
           default = marketfeedPackage;
           marketfeed = marketfeedPackage;
+          marketfeed-server = marketfeedServerPackage;
         };
 
         apps = {
@@ -115,6 +132,9 @@
           };
           marketfeed = flake-utils.lib.mkApp {
             drv = marketfeedPackage;
+          };
+          marketfeed-server = flake-utils.lib.mkApp {
+            drv = marketfeedServerPackage;
           };
         };
       }
