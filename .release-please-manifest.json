@@ -1,8 +1,8 @@
 {
-  "crates/marketfeed": "0.2.1",
-  "crates/marketfeed-cache": "0.2.1",
-  "crates/marketfeed-client": "0.2.1",
-  "crates/marketfeed-series": "0.2.1",
-  "crates/marketfeed-cli": "0.2.1",
-  "crates/marketfeed-server": "0.2.1"
+  "crates/marketfeed": "0.2.2",
+  "crates/marketfeed-cache": "0.2.2",
+  "crates/marketfeed-client": "0.2.2",
+  "crates/marketfeed-series": "0.2.2",
+  "crates/marketfeed-cli": "0.2.2",
+  "crates/marketfeed-server": "0.2.2"
 }
