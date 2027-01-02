@@ -1,4 +1,6 @@
 #[cfg(feature = "cache")]
+pub(crate) mod backend;
+#[cfg(feature = "cache")]
 pub(crate) mod cache;
 pub(crate) mod live;
 pub(crate) mod parse;
@@ -13,7 +15,7 @@ use crate::error::{CliError, CliOutput};
 use chrono::NaiveDate;
 use marketfeed::secrets::MarketfeedSecrets;
 #[cfg(feature = "cache")]
-use marketfeed_cache::{CacheConfig, DateRange, SqliteCache};
+use marketfeed_cache::DateRange;
 #[cfg(feature = "series")]
 use marketfeed_series::SeriesConfig;
 #[cfg(feature = "cache")]
@@ -59,18 +61,6 @@ pub(crate) fn load_secrets(overrides: &ResourceOverrides) -> Result<MarketfeedSe
     match overrides.secrets_file.as_deref() {
         Some(path) => Ok(MarketfeedSecrets::from_path(path)?),
         None => Ok(MarketfeedSecrets::from_default_path()?),
-    }
-}
-
-#[cfg(feature = "cache")]
-pub(crate) fn open_cache(overrides: &ResourceOverrides) -> Result<SqliteCache, CliError> {
-    let config = match overrides.cache_config.as_deref() {
-        Some(path) => CacheConfig::from_path(path)?,
-        None => CacheConfig::from_default_path()?,
-    };
-    match overrides.cache_db.as_deref() {
-        Some(path) => Ok(SqliteCache::open(path, config)?),
-        None => Ok(SqliteCache::open_default(config)?),
     }
 }
 

@@ -37,6 +37,16 @@ pub(crate) struct ResourceOverrides {
     #[arg(long, global = true)]
     pub(crate) cache_config: Option<PathBuf>,
 
+    /// Remote `marketfeed-server` base URL (replaces local SQLite cache access).
+    #[cfg(feature = "remote")]
+    #[arg(long, global = true)]
+    pub(crate) server: Option<String>,
+
+    /// Path to a file containing the write bearer token for remote mutating commands.
+    #[cfg(feature = "remote")]
+    #[arg(long, global = true)]
+    pub(crate) write_token_file: Option<PathBuf>,
+
     /// Override path to a declarative series JSON file or directory.
     #[cfg(feature = "series")]
     #[arg(long, global = true)]

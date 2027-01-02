@@ -87,13 +87,15 @@ Providers supported under `marketfeed live`.
 
 CLI for the marketfeed crates: query live APIs, parse CSV exports, manage local caches, compose time series, and validate data quality
 
-| Flag / Argument   | Type   | Required | Default | Description                                                               |
-| ----------------- | ------ | -------- | ------- | ------------------------------------------------------------------------- |
-| `--cache-config`  | `PATH` | No       | `-`     | Override path to the JSON cache policy configuration file.                |
-| `--cache-db`      | `PATH` | No       | `-`     | Override path to the SQLite cache database file.                          |
-| `--compact`       | `-`    | No       | `-`     | Emit compact single-line JSON instead of pretty-printed JSON on `stdout`. |
-| `--secrets-file`  | `PATH` | No       | `-`     | Override path to the JSON file containing provider API credentials.       |
-| `--series-config` | `PATH` | No       | `-`     | Override path to a declarative series JSON file or directory.             |
+| Flag / Argument      | Type     | Required | Default | Description                                                                    |
+| -------------------- | -------- | -------- | ------- | ------------------------------------------------------------------------------ |
+| `--cache-config`     | `PATH`   | No       | `-`     | Override path to the JSON cache policy configuration file.                     |
+| `--cache-db`         | `PATH`   | No       | `-`     | Override path to the SQLite cache database file.                               |
+| `--compact`          | `-`      | No       | `-`     | Emit compact single-line JSON instead of pretty-printed JSON on `stdout`.      |
+| `--secrets-file`     | `PATH`   | No       | `-`     | Override path to the JSON file containing provider API credentials.            |
+| `--series-config`    | `PATH`   | No       | `-`     | Override path to a declarative series JSON file or directory.                  |
+| `--server`           | `SERVER` | No       | `-`     | Remote `marketfeed-server` base URL (replaces local SQLite cache access).      |
+| `--write-token-file` | `PATH`   | No       | `-`     | Path to a file containing the write bearer token for remote mutating commands. |
 
 **Subcommands:**
 
